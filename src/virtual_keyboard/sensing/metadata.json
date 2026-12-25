@@ -1,0 +1,25 @@
+{
+  "name": "sensing",
+  "version": "0.1.0",
+  "framework": "python",
+  "deployment": {
+    "mode": "local"
+  },
+  "exports": {
+    "commands": [
+      "create_sensor",
+      "open_sensor",
+      "register_sensor_backend"
+    ],
+    "queries": [
+      "list_sensor_backends"
+    ],
+    "events": []
+  },
+  "dependencies": [],
+  "constraints": [
+    "Emit unflipped RGB uint8 frames (H, W, 3) so downstream hand_tracking keeps anatomical Left/Right handedness accurate; carry mirror_hud in metadata only.",
+    "Every SensorBackend must produce strictly monotonically increasing integer timestamp_ms values for MediaPipe RunningMode.VIDEO compatibility.",
+    "Keep OpenCV (cv2) lazily imported inside infrastructure/ so core sensing and synthetic tests run without vision extras installed."
+  ]
+}

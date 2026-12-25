@@ -36,10 +36,10 @@
 - **Deliverables:** `.gitignore`, `pyproject.toml` (PEP 517 `src` layout + optional extras), `src/virtual_keyboard/__init__.py`, `config.example.toml` seed config, `scripts/validate_architecture.py` (metadata + shape + AST import boundary validator with `--self-test`), `AGENTS.md`, `BACKLOG.md`, `logbook.md`, `README.md`, `.github/workflows/ci.yml`, Draft PR on `feat/virtual-keyboard-mvp`, and recurring 4-hour cloud scheduled task.
 - **Passing criteria:** `--self-test` passes, validator reports 0 errors / 0 violations, `ruff check .` passes, `import virtual_keyboard` prints `0.1.0`.
 
-### [TODO] Milestone 1 — `sensing` Domain
+### [DONE] Milestone 1 — `sensing` Domain
 - **Owner:** `src/virtual_keyboard/sensing/`
-- **Deliverables:** `api/` (`SensorCapabilities`, `SensorFrame`, `SensorBackend` protocol, factory helpers), `infrastructure/` (`WebcamSensor`, `VideoFileSensor`, `SyntheticSensor`, `IRDepthSensorBase`), `metadata.json`, co-located `tests/` (unit + contract tests).
-- **Passing criteria:** `validate_architecture.py` 0 errors/0 violations; `pytest src/virtual_keyboard/sensing/tests` passes using synthetic frames (no hardware webcam required); `metadata.json` exports verified against `api/`.
+- **Deliverables:** `api/` (`SensorCapabilities`, `SensorConfig`, `SensorFrame`, `SensorBackend` protocol, `SensorError`, `SensorBackendUnavailableError`, `create_sensor`, `open_sensor`, `register_sensor_backend`, `list_sensor_backends`, `IRDepthSensorBase`), `infrastructure/` (`MonotonicTimestampClock`, `SyntheticSensor`, `WebcamSensor`, `VideoFileSensor`, `IRDepthSensorBase`), `metadata.json`, co-located `tests/` (unit + contract tests).
+- **Passing criteria:** `validate_architecture.py` 0 errors/0 warnings/0 violations; `ruff check .` clean; `pytest src/virtual_keyboard/sensing/tests -v` 15 passed without hardware or `opencv-python` installed; `metadata.json` exports verified against `api/`.
 
 ### [TODO] Milestone 2 — `hand_tracking` Domain
 - **Owner:** `src/virtual_keyboard/hand_tracking/`
