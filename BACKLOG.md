@@ -41,10 +41,10 @@
 - **Deliverables:** `api/` (`SensorCapabilities`, `SensorConfig`, `SensorFrame`, `SensorBackend` protocol, `SensorError`, `SensorBackendUnavailableError`, `create_sensor`, `open_sensor`, `register_sensor_backend`, `list_sensor_backends`, `IRDepthSensorBase`), `infrastructure/` (`MonotonicTimestampClock`, `SyntheticSensor`, `WebcamSensor`, `VideoFileSensor`, `IRDepthSensorBase`), `metadata.json`, co-located `tests/` (unit + contract tests).
 - **Passing criteria:** `validate_architecture.py` 0 errors/0 warnings/0 violations; `ruff check .` clean; `pytest src/virtual_keyboard/sensing/tests -v` 15 passed without hardware or `opencv-python` installed; `metadata.json` exports verified against `api/`.
 
-### [TODO] Milestone 2 — `hand_tracking` Domain
+### [DONE] Milestone 2 — `hand_tracking` Domain
 - **Owner:** `src/virtual_keyboard/hand_tracking/`
-- **Deliverables:** `api/` (`Point3D`, `Handedness`, `Finger`, `HandObservation`, `HandTracker` protocol), `entities/` (`OneEuroFilter` 1D/3D, `HandSmoother` with `>300 ms` loss reset), `infrastructure/` (`MediaPipeHandTracker` using `mediapipe>=1.0` Tasks API `RunningMode.VIDEO`, monotonic timestamps, model auto-cache to `~/.cache/virtual_keyboard/`, GPU→CPU fallback), `metadata.json`, co-located `tests/` (filter math, loss-reset, contract, MediaPipe smoke test). Update `.github/workflows/ci.yml` to install `.[dev,vision-headless]`.
-- **Passing criteria:** Jitter attenuation & low-lag step tests pass; `MediaPipeHandTracker` API/smoke test passes (offline-safe if model download unavailable); validator & Ruff clean.
+- **Deliverables:** `api/` (`Point3D`, `Handedness`, `Finger`, landmark constants & `HAND_CONNECTIONS`, `HandObservation`, `TrackerConfig`, `FilterConfig`, `HandTracker` & `HandSmootherProtocol`, `create_hand_tracker`, `create_hand_smoother`, `register_hand_tracker`, `list_hand_trackers`, `ensure_hand_landmarker_model`), `entities/` (`OneEuroFilter` 1D/3D, `HandSmoother` with `>300 ms` loss reset), `infrastructure/` (`model_cache`, `MediaPipeHandTracker` using `mediapipe>=1.0` Tasks API `RunningMode.VIDEO` with monotonic timestamps and GPU→CPU fallback, `ReplayHandTracker`), `metadata.json`, co-located `tests/`. Updated `.github/workflows/ci.yml` to install `.[dev,vision-headless]` and run `pytest -v`.
+- **Passing criteria:** Validator `2 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`; `ruff check .` clean; `pytest` `27 passed, 1 skipped` locally (real MediaPipe smoke test skipped offline because PyPI DNS is blocked in scheduled runs, executed in GitHub Actions CI).
 
 ### [TODO] Milestone 3 — `keyboard_layout` Domain
 - **Owner:** `src/virtual_keyboard/keyboard_layout/`

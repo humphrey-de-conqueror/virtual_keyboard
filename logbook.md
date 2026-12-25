@@ -31,3 +31,17 @@
 - `SyntheticSensor.read()` raises `SensorError` if never opened and returns `None` after `close()` for clean shutdown loops.
 - `cv2` remains lazily imported inside `infrastructure/opencv_sensors.py`, so `sensing` and its tests pass with only `numpy` + `dev` installed.
 - Verification: `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`1 domain, 0 errors, 0 warnings, 0 boundary violations`), `ruff check .` PASS, `pytest src/virtual_keyboard/sensing/tests -v` PASS (`15 passed`).
+
+## Session 3 — Milestone 2 (`hand_tracking` Domain) (2026-12-25)
+
+### Delivered
+- Created `src/virtual_keyboard/hand_tracking/` with canonical shape (`metadata.json`, `api/`, `entities/`, `infrastructure/`, `tests/` — no `repositories/`, no empty scaffold dirs).
+- Implemented public contracts in `api/contracts.py` (21 landmark indices, `HAND_CONNECTIONS`, `Handedness`, `Finger`, `Point3D`, `HandObservation`, `TrackerConfig`, `FilterConfig`, `HandTracker`, `HandSmootherProtocol`, exceptions) depending strictly on `virtual_keyboard.sensing.api.SensorFrame`.
+- Implemented `OneEuroFilter`, `OneEuroFilter3D`, and `HandSmoother` (per-hand 21-point filter banks for image + world landmarks with automatic reset after `> lost_reset_ms` or backward timestamps).
+- Implemented `model_cache.py` (atomic download to `~/.cache/virtual_keyboard/hand_landmarker.task` with `VIRTUAL_KEYBOARD_CACHE_DIR` override and offline error hints), `MediaPipeHandTracker` (lazy `mediapipe` import, Tasks API `RunningMode.VIDEO` with namespace fallback, GPU→CPU delegate fallback, strictly monotonic timestamps, unflipped RGB `SRGB` wrapping), and `ReplayHandTracker`.
+- Added co-located contract, filter/smoother, fake-SDK adapter, and optional real-SDK smoke tests (`test_mediapipe_real_sdk_smoke` gated via `pytest.importorskip("mediapipe")`).
+- Updated `.github/workflows/ci.yml` to install `.[dev,vision-headless]` and run `pytest -v`.
+
+### Lessons & Environment Notes
+- Scheduled VM runs currently cannot resolve `pypi.org` DNS (`Temporary failure in name resolution`), while GitHub plugin egress (`gh`/`git`) works normally. This aligns with Agentic-Friendly-Framework §4.4 and §11.5–11.6: keep the local fast loop 100% offline with injected fake SDK adapters and run `.[dev,vision-headless]` real-SDK smoke tests in GitHub Actions CI.
+- Verification: `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`2 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`), `ruff check .` PASS, `pytest src/virtual_keyboard/hand_tracking/tests src/virtual_keyboard/sensing/tests -v` PASS (`27 passed, 1 skipped`).

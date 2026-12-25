@@ -16,7 +16,7 @@ Domains are created incrementally per `BACKLOG.md` (no empty scaffold directorie
 | Domain | Owns | Depends On (`api/` only) | Target Milestone |
 |---|---|---|---|
 | `sensing` | `SensorBackend` protocol, `WebcamSensor`, `VideoFileSensor`, `SyntheticSensor`, `IRDepthSensorBase` | *(none)* | Milestone 1 (DONE) |
-| `hand_tracking` | `HandTracker` protocol, `OneEuroFilter`, `HandSmoother`, `MediaPipeHandTracker` (Tasks API) | `sensing` | Milestone 2 |
+| `hand_tracking` | `HandTracker` protocol, `OneEuroFilter`, `HandSmoother`, `MediaPipeHandTracker` (Tasks API) | `sensing` | Milestone 2 (DONE) |
 | `keyboard_layout` | Normalized QWERTY geometry, hit-testing with hysteresis, finger-to-key map, nearest-key queries | *(none)* | Milestone 3 |
 | `word_decoding` | 2D spatial Gaussian emission, finger-column prior, `wordfreq` beam-search decoder + fallback lexicon | `keyboard_layout` | Milestone 7 |
 | `typing_engine` | Phase 1 `AROverlayEngine` (pinch/dwell) & Phase 2 `AirTouchEngine` (home-row anchor + 10-finger strikes) | `hand_tracking`, `keyboard_layout` (+ `word_decoding` in M8) | Milestones 4, 8 |
