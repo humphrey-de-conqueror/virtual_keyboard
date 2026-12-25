@@ -70,3 +70,15 @@
 - Implemented `AROverlayEngine` in `entities/ar_overlay_engine.py`: unflipped→mirrored X projection (`mirror_hud`), two-hand independent pointers, scale-invariant pinch ratio (`thumb↔index / palm_scale`), hysteresis (`0.28 < 0.38`), debounce (`2` frames), empty-space slide-in guard, per-key cooldown (`220 ms`), dwell-to-press fallback with progress & no repeat-spam, one-shot `Shift`, and press-flash tracking.
 - Added co-located contract and unit tests in `src/virtual_keyboard/typing_engine/tests/` (`11 passed in 1.09s`).
 - Verification: `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`4 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`), `ruff check .` PASS, `pytest src/virtual_keyboard/typing_engine/tests -v` PASS (`11 passed`).
+
+## Session 6 — Milestone 5 (`key_output` Domain) (2026-12-25)
+
+### CI Confirmation
+- Milestone 4 GitHub Actions CI runs (`51811490825`, `51811484294`) both **succeeded** on Python 3.11 and 3.12.
+
+### Delivered
+- Created `src/virtual_keyboard/key_output/` (`metadata.json`, `api/`, `entities/`, `infrastructure/`, `tests/` — no `repositories/`, no empty dirs), depending strictly on `typing_engine.api`.
+- Implemented `OutputMode`, `OutputConfig`, `BufferSnapshot` (`is_live_os_input`), `OutputBackend` protocol, `KeyOutputError`, `OSInputUnavailableError`, and registry/factory helpers defaulting safely to `OutputMode.PREVIEW`.
+- Implemented `TextBuffer` (`CHAR`, `SPACE`, `BACKSPACE`, `ENTER`, `CLEAR`, `REPLACE_WORD`, `current_word`, `max_chars` suffix cap), `PreviewOnlyAdapter`, and opt-in `PynputOSAdapter` (lazy `pynput` import, safe local-only `CLEAR`, pause control, and tailored per-OS hints for macOS Accessibility, Linux Wayland, headless X11, and Windows elevated windows).
+- Added co-located contract, `TextBuffer`, and mocked adapter unit tests in `src/virtual_keyboard/key_output/tests/` (`8 passed in 0.21s`, zero host OS input calls).
+- Verification: `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`5 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`), `ruff check .` PASS, `pytest src/virtual_keyboard/key_output/tests -v` PASS (`8 passed`).

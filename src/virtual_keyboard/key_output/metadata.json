@@ -1,0 +1,29 @@
+{
+  "name": "key_output",
+  "version": "0.1.0",
+  "framework": "python",
+  "deployment": {
+    "mode": "local"
+  },
+  "exports": {
+    "commands": [
+      "create_output_backend",
+      "register_output_backend"
+    ],
+    "queries": [
+      "list_output_backends"
+    ],
+    "events": []
+  },
+  "dependencies": {
+    "typing_engine": [
+      "KeyEvent",
+      "KeyEventAction"
+    ]
+  },
+  "constraints": [
+    "Default output mode is strictly preview (PreviewOnlyAdapter); OS keystroke injection (PynputOSAdapter) must be explicitly opted into.",
+    "Keep pynput lazily imported inside infrastructure/pynput_adapter.py so tests and core installs run with zero host OS input side effects.",
+    "Wrap OS permission, Wayland, headless X11, and macOS Accessibility failures in OSInputUnavailableError with actionable per-OS guidance."
+  ]
+}

@@ -56,10 +56,10 @@
 - **Deliverables:** `api/` (`TypingModeName`, `TriggerMode`, `KeyEventAction`, `KeyEvent`, `TouchSample`, `FingerCursorState`, `ModeVisualState`, `TypingConfig`, `TypingMode` protocol, `TypingEngineError`, `create_typing_engine`, `register_typing_mode`, `list_typing_modes`), `entities/` (`AROverlayEngine` with unflipped→mirrored `x` projection, two-hand index hover, scale-invariant pinch ratio with hysteresis/debounce/cooldown, empty-space slide-in guard, dwell-to-press fallback, one-shot `Shift`, press flash), `metadata.json` (`deployment.mode: "embedded"`), co-located `tests/`.
 - **Passing criteria:** Validator `4 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`; `ruff check .` clean; `pytest src/virtual_keyboard/typing_engine/tests -v` 11 passed.
 
-### [TODO] Milestone 5 — `key_output` Domain
+### [DONE] Milestone 5 — `key_output` Domain
 - **Owner:** `src/virtual_keyboard/key_output/`
-- **Deliverables:** `api/` (`OutputBackend` protocol, `BufferSnapshot`, output factory), `entities/` (`TextBuffer` handling chars, space, backspace, enter, clear, `REPLACE_WORD`), `infrastructure/` (`PreviewOnlyAdapter` default, opt-in `PynputOSAdapter` with graceful permission error messages), `metadata.json`, co-located `tests/` (buffer edits, mocked `pynput` adapter, contract tests).
-- **Passing criteria:** All buffer operations and mocked OS injection paths pass with zero side effects on host OS input.
+- **Deliverables:** `api/` (`OutputMode`, `OutputConfig`, `BufferSnapshot`, `OutputBackend` protocol, `KeyOutputError`, `OSInputUnavailableError`, `create_output_backend`, `register_output_backend`, `list_output_backends`), `entities/` (`TextBuffer` handling chars, space, backspace, enter, clear, `REPLACE_WORD`, `current_word`, `max_chars` cap), `infrastructure/` (`PreviewOnlyAdapter` default, opt-in `PynputOSAdapter` with lazy `pynput` import, safe local-only `CLEAR`, pause control, and per-OS permission hints), `metadata.json`, co-located `tests/`.
+- **Passing criteria:** Validator `5 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`; `ruff check .` clean; `pytest src/virtual_keyboard/key_output/tests -v` 8 passed with zero host OS side effects.
 
 ### [TODO] Milestone 6 — Playable Phase 1 MVP (`clients/hud` + `cli.py`)
 - **Owner:** `clients/hud/` + `src/virtual_keyboard/cli.py`
