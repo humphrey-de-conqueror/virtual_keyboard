@@ -1,0 +1,77 @@
+# BACKLOG.md — `virtual_keyboard`
+
+> Single planning source of truth per [Agentic-Friendly-Framework](https://github.com/humphrey-de-conqueror/Agentic-Friendly-Framework) §20.
+
+## Hard Goals
+
+- **Pluggable sensing & tracking:** Clean `SensorBackend` and `HandTracker` protocols so a standard RGB webcam works today and IR / depth / Ultraleap hardware can drop in later without changing typing engines.
+- **Phase 1 reliable AR overlay typing:** Mirrored two-hand index hover over a translucent QWERTY HUD with scale-invariant pinch-to-press (hysteresis, debounce, cooldown) and optional dwell-to-press fallback.
+- **Phase 2 10-finger air typing:** Palm-anchored home-row calibration, palm-compensated downward velocity + PIP flexion strike detection, and a probabilistic word decoder (`2D Gaussian + finger prior + wordfreq`).
+- **Safe output defaults:** Preview-Only buffer by default; OS-wide keystroke injection (`pynput`) strictly opt-in (`--inject` / `I`).
+- **Architecture compliance:** 0 validator errors, 0 cross-domain internal imports, and co-located unit + contract tests for every domain (`scripts/validate_architecture.py`).
+
+## Soft Goals
+
+- Smooth 30+ FPS CPU execution on typical laptop webcams.
+- Low-latency One Euro smoothing with automatic reset after hand loss (`>300 ms`).
+- Headless `--demo-render` preview image generation without a physical webcam.
+- Clear cross-platform OS injection permission guidance (Windows, macOS Accessibility, Linux X11 vs Wayland).
+
+## Domain Map
+
+| Domain | Goals Owned |
+|---|---|
+| `sensing` | Pluggable webcam, video replay, synthetic frame generator, and IR/depth sensor base |
+| `hand_tracking` | MediaPipe Tasks `HandLandmarker` wrapper, One Euro smoothing, direct 3D tracker interface |
+| `keyboard_layout` | Normalized QWERTY geometry, hit-testing with hover hysteresis, finger-to-key map |
+| `word_decoding` | Spatial Gaussian + finger-column prior + `wordfreq` beam-search decoder |
+| `typing_engine` | Phase 1 AR overlay (pinch/dwell) & Phase 2 10-finger palm-anchored air touch |
+| `key_output` | `TextBuffer` state machine, Preview-Only default, opt-in `pynput` OS injection |
+| `clients/hud` + `cli.py` | Translucent OpenCV HUD consumer & single CLI entrypoint |
+
+## Ordered Milestone Queue
+
+### [DONE] Milestone 0 — Repository Foundation & Automation
+- **Owner:** repo root / `scripts/` / `.github/`
+- **Deliverables:** `.gitignore`, `pyproject.toml` (PEP 517 `src` layout + optional extras), `src/virtual_keyboard/__init__.py`, `config.example.toml` seed config, `scripts/validate_architecture.py` (metadata + shape + AST import boundary validator with `--self-test`), `AGENTS.md`, `BACKLOG.md`, `logbook.md`, `README.md`, `.github/workflows/ci.yml`, Draft PR on `feat/virtual-keyboard-mvp`, and recurring 4-hour cloud scheduled task.
+- **Passing criteria:** `--self-test` passes, validator reports 0 errors / 0 violations, `ruff check .` passes, `import virtual_keyboard` prints `0.1.0`.
+
+### [TODO] Milestone 1 — `sensing` Domain
+- **Owner:** `src/virtual_keyboard/sensing/`
+- **Deliverables:** `api/` (`SensorCapabilities`, `SensorFrame`, `SensorBackend` protocol, factory helpers), `infrastructure/` (`WebcamSensor`, `VideoFileSensor`, `SyntheticSensor`, `IRDepthSensorBase`), `metadata.json`, co-located `tests/` (unit + contract tests).
+- **Passing criteria:** `validate_architecture.py` 0 errors/0 violations; `pytest src/virtual_keyboard/sensing/tests` passes using synthetic frames (no hardware webcam required); `metadata.json` exports verified against `api/`.
+
+### [TODO] Milestone 2 — `hand_tracking` Domain
+- **Owner:** `src/virtual_keyboard/hand_tracking/`
+- **Deliverables:** `api/` (`Point3D`, `Handedness`, `Finger`, `HandObservation`, `HandTracker` protocol), `entities/` (`OneEuroFilter` 1D/3D, `HandSmoother` with `>300 ms` loss reset), `infrastructure/` (`MediaPipeHandTracker` using `mediapipe>=1.0` Tasks API `RunningMode.VIDEO`, monotonic timestamps, model auto-cache to `~/.cache/virtual_keyboard/`, GPU→CPU fallback), `metadata.json`, co-located `tests/` (filter math, loss-reset, contract, MediaPipe smoke test). Update `.github/workflows/ci.yml` to install `.[dev,vision-headless]`.
+- **Passing criteria:** Jitter attenuation & low-lag step tests pass; `MediaPipeHandTracker` API/smoke test passes (offline-safe if model download unavailable); validator & Ruff clean.
+
+### [TODO] Milestone 3 — `keyboard_layout` Domain
+- **Owner:** `src/virtual_keyboard/keyboard_layout/`
+- **Deliverables:** `api/` (`KeyAction`, `KeySpec`, `Rect`, `KeyboardLayout` queries), `entities/` (standard QWERTY geometry with number/alpha/action rows, HUD rect projection, hit-testing with hover hysteresis, expected hand/finger mapping, nearest-key spatial distance lookup), `metadata.json`, co-located `tests/`.
+- **Passing criteria:** Geometry bounds within `[0, 1]`, non-overlapping keys, accurate hit-testing/hysteresis, expected finger assignments, and contract tests pass.
+
+### [TODO] Milestone 4 — `typing_engine` Phase 1 (`AROverlayEngine`)
+- **Owner:** `src/virtual_keyboard/typing_engine/`
+- **Deliverables:** `api/` (`KeyEvent`, `TypingMode` protocol, `ModeVisualState`, `TouchSample`), `entities/` (`AROverlayEngine` with unflipped→mirrored `x` projection, two-hand index hover, scale-invariant pinch ratio with hysteresis/debounce/cooldown, dwell-to-press fallback, one-shot `Shift`), `metadata.json`, co-located `tests/`.
+- **Passing criteria:** Pinch hysteresis, 1-frame spike rejection, cooldown suppression, Shift capitalization, dual-hand typing, and dwell progress/trigger tests pass.
+
+### [TODO] Milestone 5 — `key_output` Domain
+- **Owner:** `src/virtual_keyboard/key_output/`
+- **Deliverables:** `api/` (`OutputBackend` protocol, `BufferSnapshot`, output factory), `entities/` (`TextBuffer` handling chars, space, backspace, enter, clear, `REPLACE_WORD`), `infrastructure/` (`PreviewOnlyAdapter` default, opt-in `PynputOSAdapter` with graceful permission error messages), `metadata.json`, co-located `tests/` (buffer edits, mocked `pynput` adapter, contract tests).
+- **Passing criteria:** All buffer operations and mocked OS injection paths pass with zero side effects on host OS input.
+
+### [TODO] Milestone 6 — Playable Phase 1 MVP (`clients/hud` + `cli.py`)
+- **Owner:** `clients/hud/` + `src/virtual_keyboard/cli.py`
+- **Deliverables:** Translucent OpenCV `HudRenderer` (rounded keys, hover/press highlights, pinch/dwell indicator, 21-point hand skeleton, text bar, FPS, `PREVIEW` / `LIVE OS INPUT` badge), `app.py` / `cli.py` single entrypoint (`run`, `demo-render`, `doctor`, `domains` with `--json`), hotkeys (`Q`/`ESC`, `T`, `I`, `P`), CLI contract tests, and headless `demo-render` PNG smoke test.
+- **Passing criteria:** `virtual-keyboard demo-render` writes a valid PNG frame without a webcam; `domains --json` reports all built domains; validator confirms `clients/hud` and `cli.py` import only domain `api/`.
+
+### [TODO] Milestone 7 — `word_decoding` Domain
+- **Owner:** `src/virtual_keyboard/word_decoding/`
+- **Deliverables:** `api/` (`DecodedCandidate`, `WordDecoder` protocol/factory), `entities/` (2D spatial Gaussian log-likelihood + finger-column bonus + beam-search scorer over prefix/length buckets), `infrastructure/` (`wordfreq` top-30k loader + compact built-in fallback lexicon), `metadata.json`, co-located `tests/`. Update CI extras to include `decoding`.
+- **Passing criteria:** Noisy synthetic tap sequences around common English words (e.g., `"hello"`, `"keyboard"`, `"virtual"`) decode accurately into top-1 / top-3 candidates; fallback lexicon works without `wordfreq`.
+
+### [TODO] Milestone 8 — `typing_engine` Phase 2 (`AirTouchEngine`) & Final Polish
+- **Owner:** `src/virtual_keyboard/typing_engine/` + `clients/hud/` + `docs/`
+- **Deliverables:** `HomeRowCalibrator`, `TenFingerStrikeDetector` (palm-motion cancellation + PIP flexion impulse + refractory window), `AirTouchEngine` integrated with `word_decoding.api`, HUD top-3 candidate bar + `1/2/3` selection + `M`/`C` hotkeys, `docs/ir_and_depth_sensors.md` extension guide, full `pytest -v` + validator + Ruff pass, Draft PR marked ready for review, and recurring trigger paused.
+- **Passing criteria:** Whole-hand downward motion triggers zero false strikes; intentional finger taps produce strikes and commit decoded words on `Space`; full suite and CI green.

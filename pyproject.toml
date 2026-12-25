@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "virtual-keyboard"
+version = "0.1.0"
+description = "Virtual air keyboard using pluggable webcam, IR, and depth inputs"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+vision = [
+    "opencv-python>=4.9",
+    "mediapipe>=1.0",
+]
+vision-headless = [
+    "opencv-python-headless>=4.9",
+    "mediapipe>=1.0",
+]
+decoding = [
+    "wordfreq>=3.0",
+]
+os-input = [
+    "pynput>=1.7",
+]
+all = [
+    "opencv-python>=4.9",
+    "mediapipe>=1.0",
+    "wordfreq>=3.0",
+    "pynput>=1.7",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+virtual-keyboard = "virtual_keyboard.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["src", "clients"]
+python_files = ["test_*.py"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "clients", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

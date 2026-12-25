@@ -1,0 +1,62 @@
+# Virtual Keyboard (`virtual_keyboard`)
+
+A modular Python virtual air keyboard that starts with a standard RGB webcam and isolates sensor and tracking adapters so IR / depth cameras (e.g., Intel RealSense, Ultraleap, grayscale or stereo IR) can plug in later without changing the typing engines.
+
+> Architecture follows [Agentic-Friendly-Framework](https://github.com/humphrey-de-conqueror/Agentic-Friendly-Framework).
+> See [`AGENTS.md`](AGENTS.md) for the domain map and [`BACKLOG.md`](BACKLOG.md) for the Milestone 0–8 delivery plan.
+
+## Modes (Phased Roadmap)
+
+1. **Phase 1 — AR Overlay (Pinch / Dwell):** Mirrored webcam feed with a translucent QWERTY overlay. Hover with index fingertips and pinch thumb + index (scale-invariant with hysteresis/debounce/cooldown) or dwell to press.
+2. **Phase 2 — 10-Finger Air Typing + Word Decoder:** Palm-anchored home-row calibration, palm-compensated finger strike detection, and probabilistic word decoding (2D spatial Gaussian + finger prior + `wordfreq`).
+
+## Seed Configuration
+
+A seed `config.example.toml` is provided with sane, safe defaults (including `output.mode = "preview"` so OS keystrokes are never injected unless you opt in). The app boots as-is; copy it to `config.local.toml` (gitignored) or pass `--config <path>` once you want custom tuning.
+
+## Installation
+
+Requires Python `>=3.10`. Heavy backends are exposed as optional extras so CI and lightweight consumers only install what they need:
+
+```bash
+# Development & architecture checks only (Milestone 0)
+pip install -e ".[dev]"
+
+# Full desktop runtime (webcam + HUD + word decoder + OS input)
+pip install -e ".[all]"
+
+# Headless CI / server runtime
+pip install -e ".[dev,vision-headless,decoding]"
+```
+
+## Fast Local Verification
+
+```bash
+python scripts/validate_architecture.py --self-test
+python scripts/validate_architecture.py
+ruff check .
+pytest src/virtual_keyboard/<domain>/tests -v
+```
+
+## Domains
+
+All bounded contexts live under `src/virtual_keyboard/<domain>/` with `api/`, `metadata.json`, and co-located `tests/` (created incrementally per [`BACKLOG.md`](BACKLOG.md)):
+
+- `sensing` — Webcam, video replay, synthetic frames, IR/depth sensor base
+- `hand_tracking` — MediaPipe Tasks `HandLandmarker` + One Euro smoothing
+- `keyboard_layout` — Normalized QWERTY geometry & hit-testing
+- `word_decoding` — Spatial Gaussian + `wordfreq` beam-search decoder
+- `typing_engine` — Phase 1 AR overlay & Phase 2 10-finger air touch
+- `key_output` — Preview buffer default & opt-in `pynput` OS injection
+
+## OS Keystroke Injection Permissions (When Opting In)
+
+By default, typed text renders only inside the HUD preview bar. When you later opt into OS-wide typing (`--inject` or hotkey `I`):
+
+- **Windows:** Works out of the box for standard desktop windows (elevated/admin windows require running with matching privileges).
+- **macOS:** Grant **Accessibility** permission to your terminal/Python app under *System Settings → Privacy & Security → Accessibility*.
+- **Linux:** Works out of the box on **X11**. On **Wayland**, `pynput` cannot inject globally into all windows; use an X11 session or XWayland target window.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).
