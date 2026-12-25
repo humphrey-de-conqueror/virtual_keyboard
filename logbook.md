@@ -45,3 +45,16 @@
 ### Lessons & Environment Notes
 - Scheduled VM runs currently cannot resolve `pypi.org` DNS (`Temporary failure in name resolution`), while GitHub plugin egress (`gh`/`git`) works normally. This aligns with Agentic-Friendly-Framework §4.4 and §11.5–11.6: keep the local fast loop 100% offline with injected fake SDK adapters and run `.[dev,vision-headless]` real-SDK smoke tests in GitHub Actions CI.
 - Verification: `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`2 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`), `ruff check .` PASS, `pytest src/virtual_keyboard/hand_tracking/tests src/virtual_keyboard/sensing/tests -v` PASS (`27 passed, 1 skipped`).
+
+## Session 4 — Milestone 3 (`keyboard_layout` Domain) + CI MediaPipe Runtime Fix (2026-12-25)
+
+### Delivered
+- Created `src/virtual_keyboard/keyboard_layout/` as a dependency-free `embedded` leaf domain (`metadata.json`, `api/`, `entities/`, `tests/` — no `infrastructure/`, `repositories/`, or empty dirs).
+- Implemented `KeyAction`, `ExpectedHand`, `ExpectedFinger`, `Rect`, `KeySpec`, `KeyHit`, `KeyboardLayout`, cached `get_qwerty_layout()` (44 non-overlapping keys across 5 staggered rows strictly inside `[0.0, 1.0] x [0.0, 1.0]`), `project_to_keyboard`, `project_to_frame`, `hit_test` (with sticky hover hysteresis margin), and `nearest_keys`.
+- Added co-located contract and geometry unit tests in `src/virtual_keyboard/keyboard_layout/tests/` (`8 passed in 0.08s`).
+
+### CI Diagnosis & Fix (§14.4)
+- Milestone 2 GitHub Actions runs (`51752234896`, `51752229330`) passed validator, Ruff, and `pip install -e ".[dev,vision-headless]"`, failing only in `Run pytest suite` (raw blob log host unreachable from this VM). Source verification of MediaPipe `v1.5.0` confirmed `mp.tasks.BaseOptions`, `mp.tasks.vision.HandLandmarker`, `RunningMode.VIDEO`, `detect_for_video`, and `mp.Image(ImageFormat.SRGB, data=...)` match our adapter; documented Linux MediaPipe 1.x failures point to missing `libEGL.so.1` / `libGLESv2.so.2` / `libGL.so.1` / GLib libs on minimal Ubuntu runners.
+- Added `sudo apt-get install -y --no-install-recommends libegl1 libgles2 libgl1 libglib2.0-0` to `.github/workflows/ci.yml` and added `--tb=short` to `pytest -v`.
+- Note on aspect ratio for Milestone 7 (`word_decoding`): in normalized `[0, 1] x [0, 1]` keyboard coordinates, row height (`~0.183`) is >2x key width (`~0.084`), which is why `word_decoding` uses anisotropic Gaussian variances (`sigma_x = 0.055`, `sigma_y = 0.11`) as planned in `config.example.toml`.
+- Verification: `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`3 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`), `ruff check .` PASS, `pytest src/virtual_keyboard/keyboard_layout/tests -v` PASS (`8 passed`).

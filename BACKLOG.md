@@ -46,10 +46,10 @@
 - **Deliverables:** `api/` (`Point3D`, `Handedness`, `Finger`, landmark constants & `HAND_CONNECTIONS`, `HandObservation`, `TrackerConfig`, `FilterConfig`, `HandTracker` & `HandSmootherProtocol`, `create_hand_tracker`, `create_hand_smoother`, `register_hand_tracker`, `list_hand_trackers`, `ensure_hand_landmarker_model`), `entities/` (`OneEuroFilter` 1D/3D, `HandSmoother` with `>300 ms` loss reset), `infrastructure/` (`model_cache`, `MediaPipeHandTracker` using `mediapipe>=1.0` Tasks API `RunningMode.VIDEO` with monotonic timestamps and GPU→CPU fallback, `ReplayHandTracker`), `metadata.json`, co-located `tests/`. Updated `.github/workflows/ci.yml` to install `.[dev,vision-headless]` and run `pytest -v`.
 - **Passing criteria:** Validator `2 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`; `ruff check .` clean; `pytest` `27 passed, 1 skipped` locally (real MediaPipe smoke test skipped offline because PyPI DNS is blocked in scheduled runs, executed in GitHub Actions CI).
 
-### [TODO] Milestone 3 — `keyboard_layout` Domain
+### [DONE] Milestone 3 — `keyboard_layout` Domain
 - **Owner:** `src/virtual_keyboard/keyboard_layout/`
-- **Deliverables:** `api/` (`KeyAction`, `KeySpec`, `Rect`, `KeyboardLayout` queries), `entities/` (standard QWERTY geometry with number/alpha/action rows, HUD rect projection, hit-testing with hover hysteresis, expected hand/finger mapping, nearest-key spatial distance lookup), `metadata.json`, co-located `tests/`.
-- **Passing criteria:** Geometry bounds within `[0, 1]`, non-overlapping keys, accurate hit-testing/hysteresis, expected finger assignments, and contract tests pass.
+- **Deliverables:** `api/` (`KeyAction`, `ExpectedHand`, `ExpectedFinger`, `Rect`, `KeySpec`, `KeyHit`, `KeyboardLayout`, `get_qwerty_layout`, `hit_test`, `nearest_keys`, `project_to_keyboard`, `project_to_frame`), `entities/` (`DEFAULT_HUD_RECT`, `build_qwerty_layout` 44-key normalized QWERTY, geometry queries), `metadata.json` (`deployment.mode: "embedded"`), co-located `tests/`. Also added `libegl1 libgles2 libgl1 libglib2.0-0` to `.github/workflows/ci.yml` to fix MediaPipe Linux headless runtime libs from Milestone 2 CI.
+- **Passing criteria:** Validator `3 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`; `ruff check .` clean; `pytest src/virtual_keyboard/keyboard_layout/tests -v` 8 passed (bounds, zero overlap, round-trip projection, sticky hysteresis, finger mapping, nearest keys, contract exports).
 
 ### [TODO] Milestone 4 — `typing_engine` Phase 1 (`AROverlayEngine`)
 - **Owner:** `src/virtual_keyboard/typing_engine/`
