@@ -19,7 +19,7 @@ Domains are created incrementally per `BACKLOG.md` (no empty scaffold directorie
 | `hand_tracking` | `HandTracker` protocol, `OneEuroFilter`, `HandSmoother`, `MediaPipeHandTracker` (Tasks API) | `sensing` | Milestone 2 (DONE) |
 | `keyboard_layout` | Normalized QWERTY geometry, hit-testing with hysteresis, finger-to-key map, nearest-key queries | *(none)* | Milestone 3 (DONE) |
 | `word_decoding` | 2D spatial Gaussian emission, finger-column prior, `wordfreq` beam-search decoder + fallback lexicon | `keyboard_layout` | Milestone 7 |
-| `typing_engine` | Phase 1 `AROverlayEngine` (pinch/dwell) & Phase 2 `AirTouchEngine` (home-row anchor + 10-finger strikes) | `hand_tracking`, `keyboard_layout` (+ `word_decoding` in M8) | Milestones 4, 8 |
+| `typing_engine` | Phase 1 `AROverlayEngine` (pinch/dwell) & Phase 2 `AirTouchEngine` (home-row anchor + 10-finger strikes) | `hand_tracking`, `keyboard_layout` (+ `word_decoding` in M8) | Milestone 4 (DONE), Milestone 8 |
 | `key_output` | `TextBuffer`, `PreviewOnlyAdapter` (default), opt-in `PynputOSAdapter` | `typing_engine` | Milestone 5 |
 
 ```text

@@ -58,3 +58,15 @@
 - Added `sudo apt-get install -y --no-install-recommends libegl1 libgles2 libgl1 libglib2.0-0` to `.github/workflows/ci.yml` and added `--tb=short` to `pytest -v`.
 - Note on aspect ratio for Milestone 7 (`word_decoding`): in normalized `[0, 1] x [0, 1]` keyboard coordinates, row height (`~0.183`) is >2x key width (`~0.084`), which is why `word_decoding` uses anisotropic Gaussian variances (`sigma_x = 0.055`, `sigma_y = 0.11`) as planned in `config.example.toml`.
 - Verification: `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`3 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`), `ruff check .` PASS, `pytest src/virtual_keyboard/keyboard_layout/tests -v` PASS (`8 passed`).
+
+## Session 5 — Milestone 4 (`typing_engine` Phase 1 — `AROverlayEngine`) (2026-12-25)
+
+### CI Confirmation
+- Milestone 3 GitHub Actions CI runs (`51782477584`, `51782470978`) both **succeeded** on Python 3.11 and 3.12, confirming the Linux MediaPipe runtime library fix (`libegl1 libgles2 libgl1 libglib2.0-0`) resolved the Milestone 2 failure cleanly.
+
+### Delivered
+- Created `src/virtual_keyboard/typing_engine/` as an `embedded` domain (`metadata.json`, `api/`, `entities/`, `tests/` — no `infrastructure/`, `repositories/`, or empty dirs), depending strictly on `hand_tracking.api` and `keyboard_layout.api`.
+- Implemented append-only contracts in `api/contracts.py` (`TypingModeName`, `TriggerMode`, `KeyEventAction` incl. `REPLACE_WORD`, `KeyEvent`, `TouchSample`, `FingerCursorState`, `ModeVisualState`, `TypingConfig`, `TypingMode`, `TypingEngineError`) and registry/factory helpers in `api/factory.py`.
+- Implemented `AROverlayEngine` in `entities/ar_overlay_engine.py`: unflipped→mirrored X projection (`mirror_hud`), two-hand independent pointers, scale-invariant pinch ratio (`thumb↔index / palm_scale`), hysteresis (`0.28 < 0.38`), debounce (`2` frames), empty-space slide-in guard, per-key cooldown (`220 ms`), dwell-to-press fallback with progress & no repeat-spam, one-shot `Shift`, and press-flash tracking.
+- Added co-located contract and unit tests in `src/virtual_keyboard/typing_engine/tests/` (`11 passed in 1.09s`).
+- Verification: `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`4 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`), `ruff check .` PASS, `pytest src/virtual_keyboard/typing_engine/tests -v` PASS (`11 passed`).

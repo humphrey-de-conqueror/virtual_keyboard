@@ -51,10 +51,10 @@
 - **Deliverables:** `api/` (`KeyAction`, `ExpectedHand`, `ExpectedFinger`, `Rect`, `KeySpec`, `KeyHit`, `KeyboardLayout`, `get_qwerty_layout`, `hit_test`, `nearest_keys`, `project_to_keyboard`, `project_to_frame`), `entities/` (`DEFAULT_HUD_RECT`, `build_qwerty_layout` 44-key normalized QWERTY, geometry queries), `metadata.json` (`deployment.mode: "embedded"`), co-located `tests/`. Also added `libegl1 libgles2 libgl1 libglib2.0-0` to `.github/workflows/ci.yml` to fix MediaPipe Linux headless runtime libs from Milestone 2 CI.
 - **Passing criteria:** Validator `3 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`; `ruff check .` clean; `pytest src/virtual_keyboard/keyboard_layout/tests -v` 8 passed (bounds, zero overlap, round-trip projection, sticky hysteresis, finger mapping, nearest keys, contract exports).
 
-### [TODO] Milestone 4 — `typing_engine` Phase 1 (`AROverlayEngine`)
+### [DONE] Milestone 4 — `typing_engine` Phase 1 (`AROverlayEngine`)
 - **Owner:** `src/virtual_keyboard/typing_engine/`
-- **Deliverables:** `api/` (`KeyEvent`, `TypingMode` protocol, `ModeVisualState`, `TouchSample`), `entities/` (`AROverlayEngine` with unflipped→mirrored `x` projection, two-hand index hover, scale-invariant pinch ratio with hysteresis/debounce/cooldown, dwell-to-press fallback, one-shot `Shift`), `metadata.json`, co-located `tests/`.
-- **Passing criteria:** Pinch hysteresis, 1-frame spike rejection, cooldown suppression, Shift capitalization, dual-hand typing, and dwell progress/trigger tests pass.
+- **Deliverables:** `api/` (`TypingModeName`, `TriggerMode`, `KeyEventAction`, `KeyEvent`, `TouchSample`, `FingerCursorState`, `ModeVisualState`, `TypingConfig`, `TypingMode` protocol, `TypingEngineError`, `create_typing_engine`, `register_typing_mode`, `list_typing_modes`), `entities/` (`AROverlayEngine` with unflipped→mirrored `x` projection, two-hand index hover, scale-invariant pinch ratio with hysteresis/debounce/cooldown, empty-space slide-in guard, dwell-to-press fallback, one-shot `Shift`, press flash), `metadata.json` (`deployment.mode: "embedded"`), co-located `tests/`.
+- **Passing criteria:** Validator `4 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`; `ruff check .` clean; `pytest src/virtual_keyboard/typing_engine/tests -v` 11 passed.
 
 ### [TODO] Milestone 5 — `key_output` Domain
 - **Owner:** `src/virtual_keyboard/key_output/`
