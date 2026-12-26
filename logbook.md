@@ -113,3 +113,21 @@
 - Removed an early `len(dedup) >= max_words` break in `WordfreqLexiconProvider.load_words` so the oversampled list is sorted descending by `(zipf, word)` before slicing to `[:max_words]`.
 - Verification: `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`6 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`), `ruff check .` PASS, `pytest src/virtual_keyboard/word_decoding/tests clients/hud/tests -v` PASS (`20 passed, 2 skipped`), `virtual-keyboard domains --json` and `doctor --json` PASS.
 
+## Session 9 — Milestone 8 (`typing_engine` Phase 2 `AirTouchEngine` & Final Polish) (2026-12-26)
+
+### CI Confirmation
+- Milestone 7 GitHub Actions CI runs (`51894488410`, `51894492481`) both **succeeded** on Python 3.11 and 3.12 (including the real `wordfreq` top-30k smoke test).
+
+### Delivered
+- Bumped `src/virtual_keyboard/typing_engine/metadata.json` to `0.2.0`, adding `word_decoding` dependency (`DecoderConfig`, `TapObservation`, `WordDecoder`, `create_word_decoder`) and expanded `hand_tracking` / `keyboard_layout` symbol declarations.
+- Extended `typing_engine/api/contracts.py` append-only with `AirTouchConfig`, `TypingConfig.air_touch` / `TypingConfig.decoder` defaults, and `TypingMode.select_candidate(index, timestamp_ms=0)`.
+- Implemented `HomeRowCalibrator` (`entities/calibration.py`), `TenFingerStrikeDetector` (`entities/strike_detector.py` — palm velocity subtraction, 3D PIP flexion delta impulse, refractory lockout, sympathetic finger winner-take-all), and `AirTouchEngine` (`entities/air_touch_engine.py` — registered as `"air_touch"` in `api/factory.py`).
+- Wired `[air_touch]` TOML parsing into `config.py`, candidate selection hotkeys (`1`/`2`/`3`) + `M` mode-toggle config preservation into `app.py`, and Phase 2 calibration status, highlighted top-1 candidate border, and updated hotkey legend into `clients/hud/renderer.py`.
+- Added `docs/ir_and_depth_sensors.md` extension guide covering Intel RealSense (`IRDepthSensorBase`), grayscale/stereo IR cameras, and native 3D hand trackers (Ultraleap); polished `README.md`, `AGENTS.md`, and `BACKLOG.md` (all Milestones 0–8 `[DONE]`).
+
+### Bugs Caught & Verification
+- Fixed `compute_pip_flexion_deg` checking `hand.landmarks_world is not None` instead of truthiness (`landmarks_world` defaults to empty tuple `()`).
+- Updated synthetic hover-approach geometry in `test_intentional_finger_strike_and_refractory_window` so the fingertip lands inside key `F` rather than pushing down into row `C`.
+- Full verification: `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`6 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`), `ruff check .` PASS, `pytest -v` PASS (`79 passed, 3 skipped` offline — real `mediapipe`, `cv2`, and `wordfreq` smoke tests run in GitHub Actions CI), `virtual-keyboard demo-render /tmp/vk_demo_final.png --json` PASS (`1280x720`, `73693` bytes).
+
+

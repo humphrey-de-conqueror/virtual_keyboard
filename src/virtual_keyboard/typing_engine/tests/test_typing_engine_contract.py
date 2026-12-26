@@ -10,6 +10,7 @@ import pytest
 from virtual_keyboard.hand_tracking.api import Finger, Handedness
 from virtual_keyboard.typing_engine import api
 from virtual_keyboard.typing_engine.api import (
+    AirTouchConfig,
     FingerCursorState,
     KeyEvent,
     KeyEventAction,
@@ -30,9 +31,9 @@ def test_metadata_exports_match_api() -> None:
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
 
     assert meta["name"] == "typing_engine"
-    assert isinstance(meta["version"], str) and meta["version"]
+    assert meta["version"] == "0.2.0"
     assert meta["deployment"]["mode"] == "embedded"
-    assert set(meta["dependencies"]) == {"hand_tracking", "keyboard_layout"}
+    assert set(meta["dependencies"]) == {"hand_tracking", "keyboard_layout", "word_decoding"}
 
     exports = meta["exports"]
     for group in ("commands", "queries", "events"):
@@ -43,13 +44,17 @@ def test_metadata_exports_match_api() -> None:
 
 
 def test_default_modes_and_registry_lifecycle() -> None:
-    assert list_typing_modes() == ("ar_overlay",)
+    assert list_typing_modes() == ("air_touch", "ar_overlay")
     engine = create_typing_engine()
     assert isinstance(engine, TypingMode)
 
-    # AIR_TOUCH is not registered until Milestone 8.
-    with pytest.raises(TypingEngineError, match="air_touch"):
-        create_typing_engine(TypingConfig(mode=TypingModeName.AIR_TOUCH))
+    air_engine = create_typing_engine(TypingConfig(mode=TypingModeName.AIR_TOUCH))
+    assert isinstance(air_engine, TypingMode)
+
+    with pytest.raises(TypingEngineError, match="Unknown or unavailable typing mode"):
+        te_factory.create_typing_engine(
+            type("_Cfg", (), {"mode": "missing"})()  # type: ignore[arg-type]
+        )
 
     original = dict(te_factory._MODE_REGISTRY)
     try:
@@ -82,6 +87,21 @@ def test_default_modes_and_registry_lifecycle() -> None:
 
 
 def test_dto_and_config_validation() -> None:
+    with pytest.raises(ValueError, match="calibration_hold_ms"):
+        AirTouchConfig(calibration_hold_ms=-1)
+    with pytest.raises(ValueError, match="drift_alpha"):
+        AirTouchConfig(drift_alpha=1.5)
+    with pytest.raises(ValueError, match="strike_vel_threshold"):
+        AirTouchConfig(strike_vel_threshold=0.0)
+    with pytest.raises(ValueError, match="flexion_delta_deg"):
+        AirTouchConfig(flexion_delta_deg=-1.0)
+    with pytest.raises(ValueError, match="refractory_ms"):
+        AirTouchConfig(refractory_ms=-10)
+    with pytest.raises(ValueError, match="idle_stability_threshold"):
+        AirTouchConfig(idle_stability_threshold=0.0)
+    with pytest.raises(ValueError, match="thumb_space_vel_threshold"):
+        AirTouchConfig(thumb_space_vel_threshold=0.0)
+
     with pytest.raises(ValueError, match="pinch_press_ratio"):
         TypingConfig(pinch_press_ratio=0.4, pinch_release_ratio=0.35)
     with pytest.raises(ValueError, match="pinch_debounce_frames"):

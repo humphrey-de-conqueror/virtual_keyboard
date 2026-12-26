@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
@@ -9,6 +10,7 @@ from typing import Protocol, runtime_checkable
 
 from virtual_keyboard.hand_tracking.api import Finger, Handedness, HandObservation
 from virtual_keyboard.keyboard_layout.api import KeyboardLayout, Rect
+from virtual_keyboard.word_decoding.api import DecoderConfig
 
 
 class TypingEngineError(RuntimeError):
@@ -120,6 +122,59 @@ class ModeVisualState:
 
 
 @dataclass(frozen=True)
+class AirTouchConfig:
+    """Typed configuration aligned with ``[air_touch]`` in ``config.example.toml``."""
+
+    calibration_hold_ms: int = 1500
+    drift_alpha: float = 0.03
+    strike_vel_threshold: float = 0.35
+    flexion_delta_deg: float = 12.0
+    refractory_ms: int = 180
+    auto_calibrate: bool = True
+    idle_stability_threshold: float = 0.02
+    thumb_space_vel_threshold: float = 0.30
+    commit_on_space: bool = True
+
+    def __post_init__(self) -> None:
+        if self.calibration_hold_ms < 0:
+            raise ValueError(
+                f"AirTouchConfig.calibration_hold_ms must be >= 0, got {self.calibration_hold_ms}"
+            )
+        if not math.isfinite(self.drift_alpha) or not (0.0 <= self.drift_alpha <= 1.0):
+            raise ValueError(
+                f"AirTouchConfig.drift_alpha must be in [0.0, 1.0], got {self.drift_alpha}"
+            )
+        if not math.isfinite(self.strike_vel_threshold) or self.strike_vel_threshold <= 0.0:
+            raise ValueError(
+                f"AirTouchConfig.strike_vel_threshold must be > 0, got {self.strike_vel_threshold}"
+            )
+        if not math.isfinite(self.flexion_delta_deg) or self.flexion_delta_deg < 0.0:
+            raise ValueError(
+                f"AirTouchConfig.flexion_delta_deg must be >= 0, got {self.flexion_delta_deg}"
+            )
+        if self.refractory_ms < 0:
+            raise ValueError(
+                f"AirTouchConfig.refractory_ms must be >= 0, got {self.refractory_ms}"
+            )
+        if (
+            not math.isfinite(self.idle_stability_threshold)
+            or self.idle_stability_threshold <= 0.0
+        ):
+            raise ValueError(
+                "AirTouchConfig.idle_stability_threshold must be > 0, "
+                f"got {self.idle_stability_threshold}"
+            )
+        if (
+            not math.isfinite(self.thumb_space_vel_threshold)
+            or self.thumb_space_vel_threshold <= 0.0
+        ):
+            raise ValueError(
+                "AirTouchConfig.thumb_space_vel_threshold must be > 0, "
+                f"got {self.thumb_space_vel_threshold}"
+            )
+
+
+@dataclass(frozen=True)
 class TypingConfig:
     """Typed configuration aligned with ``[typing]`` in ``config.example.toml``."""
 
@@ -135,6 +190,8 @@ class TypingConfig:
     hover_hysteresis_margin: float = 0.012
     press_flash_ms: int = 160
     min_palm_scale: float = 1e-4
+    air_touch: AirTouchConfig = AirTouchConfig()
+    decoder: DecoderConfig = DecoderConfig()
 
     def __post_init__(self) -> None:
         if not (0.0 < self.pinch_press_ratio < self.pinch_release_ratio):
@@ -176,3 +233,5 @@ class TypingMode(Protocol):
     def reset(self) -> None: ...
 
     def trigger_calibration(self) -> None: ...
+
+    def select_candidate(self, index: int, timestamp_ms: int = 0) -> KeyEvent | None: ...

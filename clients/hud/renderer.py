@@ -249,7 +249,14 @@ class HudRenderer:
         if len(display_text) > max_chars:
             display_text = "..." + display_text[-(max_chars - 3) :]
         if not display_text:
-            display_text = "Type with pinch/dwell in AR overlay..."
+            if state.visual.mode.value == "air_touch" and not state.visual.calibrated:
+                display_text = (
+                    state.visual.status_message or "Hold hands steady or press [C] to calibrate..."
+                )
+            elif state.visual.mode.value == "air_touch":
+                display_text = "Tap keys in mid-air (thumb = Space)..."
+            else:
+                display_text = "Type with pinch/dwell in AR overlay..."
             text_color = _TEXT_MUTED
         else:
             text_color = _TEXT_LIGHT
@@ -264,12 +271,17 @@ class HudRenderer:
             cv2.LINE_AA,
         )
 
-        meta_line = (
-            f"Mode: {state.visual.mode.value}  |  Trigger: {state.visual.trigger.value}  "
-            f"|  FPS: {state.fps:4.1f}"
-        )
+        meta_parts = [
+            f"Mode: {state.visual.mode.value}",
+            f"Trigger: {state.visual.trigger.value}",
+            f"FPS: {state.fps:4.1f}",
+        ]
+        if state.visual.mode.value == "air_touch":
+            cal_label = "ready" if state.visual.calibrated else "pending"
+            meta_parts.append(f"Cal: {cal_label}")
         if state.notice:
-            meta_line += f"  |  {state.notice}"
+            meta_parts.append(state.notice)
+        meta_line = "  |  ".join(meta_parts)
         cv2.putText(
             canvas,
             meta_line,
@@ -288,6 +300,7 @@ class HudRenderer:
             slot_w = max(120, min(220, (w - 2 * margin) // max(1, len(state.visual.candidates))))
             for idx, word in enumerate(state.visual.candidates[:3]):
                 cx1 = margin + idx * (slot_w + 10)
+                border_col = _KEY_PRESSED if idx == 0 else _KEY_BORDER
                 blend_rounded(
                     cx1,
                     cand_y1,
@@ -296,7 +309,7 @@ class HudRenderer:
                     _CANDIDATE_BG,
                     0.84,
                     radius=8,
-                    border=_KEY_BORDER,
+                    border=border_col,
                 )
                 cv2.putText(
                     canvas,
@@ -374,7 +387,8 @@ class HudRenderer:
 
         # 6. Footer hotkey bar
         footer = (
-            "[Q/ESC] Quit   [T] Trigger (Pinch/Dwell)   [I] OS Input   [P] Pause   [C] Calibrate"
+            "[Q/ESC] Quit  [M] Mode  [T] Trigger  [C] Calibrate  [1-3] Word  "
+            "[I] OS Input  [P] Pause"
         )
         blend_rounded(margin, h - 38, w - margin, h - 10, _BG_DARK, 0.72, radius=6)
         cv2.putText(canvas, footer, (margin + 14, h - 19), font, 0.48, _TEXT_MUTED, 1, cv2.LINE_AA)
@@ -398,6 +412,7 @@ class HudRenderer:
             slot_w = max(120, min(220, (w - 2 * margin) // max(1, len(state.visual.candidates))))
             for idx, _ in enumerate(state.visual.candidates[:3]):
                 cx1 = margin + idx * (slot_w + 10)
+                border_col = _KEY_PRESSED if idx == 0 else _KEY_BORDER
                 _blend_rect_numpy(
                     canvas,
                     cx1,
@@ -406,7 +421,7 @@ class HudRenderer:
                     cand_y1 + 36,
                     _CANDIDATE_BG,
                     0.85,
-                    _KEY_BORDER,
+                    border_col,
                 )
 
         # 3. Keyboard panel + keys

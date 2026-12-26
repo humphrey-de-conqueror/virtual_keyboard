@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -111,6 +111,7 @@ class VirtualKeyboardApp:
         self._hud_renderer = hud_renderer
         self._notice = ""
         self._last_perf_s: float | None = None
+        self._last_timestamp_ms: int = 0
         self._fps = 0.0
 
     @property
@@ -125,6 +126,20 @@ class VirtualKeyboardApp:
     def typing_engine(self) -> TypingMode:
         return self._typing_engine
 
+    def _emit_event(self, event: KeyEvent) -> None:
+        try:
+            self._output.emit(event)
+        except OSInputUnavailableError as exc:
+            # Fail safe to preview mode instead of crashing mid-session.
+            prev_text = self._output.snapshot().text
+            self._output.close()
+            self._output = create_output_backend(
+                OutputConfig(mode=OutputMode.PREVIEW),
+                initial_text=prev_text,
+            )
+            self._notice = f"Reverted to preview: {exc}"
+            self._output.emit(event)
+
     def step(self) -> StepResult | None:
         frame = self._sensor.read()
         if frame is None:
@@ -135,24 +150,14 @@ class VirtualKeyboardApp:
             inst_fps = 1.0 / (now_s - self._last_perf_s)
             self._fps = inst_fps if self._fps == 0.0 else (0.85 * self._fps + 0.15 * inst_fps)
         self._last_perf_s = now_s
+        self._last_timestamp_ms = frame.timestamp_ms
 
         raw_hands = self._tracker.process(frame)
         hands = self._smoother.smooth(raw_hands, frame.timestamp_ms)
         events = self._typing_engine.update(hands, frame.timestamp_ms)
 
         for event in events:
-            try:
-                self._output.emit(event)
-            except OSInputUnavailableError as exc:
-                # Fail safe to preview mode instead of crashing mid-session.
-                prev_text = self._output.snapshot().text
-                self._output.close()
-                self._output = create_output_backend(
-                    OutputConfig(mode=OutputMode.PREVIEW),
-                    initial_text=prev_text,
-                )
-                self._notice = f"Reverted to preview: {exc}"
-                self._output.emit(event)
+            self._emit_event(event)
 
         visual = self._typing_engine.get_visual_state()
         snap = self._output.snapshot()
@@ -175,6 +180,14 @@ class VirtualKeyboardApp:
         """Process a single keyboard hotkey. Returns ``False`` when the user requests exit."""
         if key_code in (27, ord("q"), ord("Q")):
             return False
+
+        if key_code in (ord("1"), ord("2"), ord("3")):
+            cand_idx = key_code - ord("1")
+            event = self._typing_engine.select_candidate(cand_idx, self._last_timestamp_ms)
+            if event is not None:
+                self._emit_event(event)
+                self._notice = f"Candidate: {event.text.strip()}"
+            return True
 
         if key_code in (ord("t"), ord("T")):
             cur = self._typing_engine.get_visual_state().trigger
@@ -220,17 +233,14 @@ class VirtualKeyboardApp:
                 else TypingModeName.AR_OVERLAY
             )
             try:
+                next_cfg = replace(
+                    self._config.typing,
+                    mode=target_mode_name,
+                    mirror_hud=self._config.sensor.mirror_hud,
+                    decoder=self._config.decoder,
+                )
                 next_engine = create_typing_engine(
-                    TypingConfig(
-                        mode=target_mode_name,
-                        trigger=self._config.typing.trigger,
-                        mirror_hud=self._config.sensor.mirror_hud,
-                        pinch_press_ratio=self._config.typing.pinch_press_ratio,
-                        pinch_release_ratio=self._config.typing.pinch_release_ratio,
-                        pinch_debounce_frames=self._config.typing.pinch_debounce_frames,
-                        key_cooldown_ms=self._config.typing.key_cooldown_ms,
-                        dwell_ms=self._config.typing.dwell_ms,
-                    ),
+                    next_cfg,
                     layout=self._typing_engine.layout,
                 )
             except TypingEngineError:

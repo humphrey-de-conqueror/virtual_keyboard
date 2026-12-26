@@ -9,7 +9,12 @@ from typing import Any
 from virtual_keyboard.hand_tracking.api import FilterConfig, TrackerConfig
 from virtual_keyboard.key_output.api import OutputConfig, OutputMode
 from virtual_keyboard.sensing.api import SensorConfig
-from virtual_keyboard.typing_engine.api import TriggerMode, TypingConfig, TypingModeName
+from virtual_keyboard.typing_engine.api import (
+    AirTouchConfig,
+    TriggerMode,
+    TypingConfig,
+    TypingModeName,
+)
 from virtual_keyboard.word_decoding.api import DecoderConfig
 
 try:
@@ -75,6 +80,7 @@ def load_config(config_path: str | Path | None = None) -> AppConfig:
     t_raw = data.get("tracking", {})
     f_raw = data.get("filter", {})
     ty_raw = data.get("typing", {})
+    at_raw = data.get("air_touch", {})
     d_raw = data.get("decoder", {})
     o_raw = data.get("output", {})
 
@@ -104,15 +110,16 @@ def load_config(config_path: str | Path | None = None) -> AppConfig:
         lost_reset_ms=int(f_raw.get("lost_reset_ms", 300)),
         enabled=bool(f_raw.get("enabled", True)),
     )
-    typing_cfg = TypingConfig(
-        mode=TypingModeName(str(ty_raw.get("mode", TypingModeName.AR_OVERLAY.value)).lower()),
-        trigger=TriggerMode(str(ty_raw.get("trigger", TriggerMode.PINCH.value)).lower()),
-        mirror_hud=mirror_hud,
-        pinch_press_ratio=float(ty_raw.get("pinch_press_ratio", 0.28)),
-        pinch_release_ratio=float(ty_raw.get("pinch_release_ratio", 0.38)),
-        pinch_debounce_frames=int(ty_raw.get("pinch_debounce_frames", 2)),
-        key_cooldown_ms=int(ty_raw.get("key_cooldown_ms", 220)),
-        dwell_ms=int(ty_raw.get("dwell_ms", 550)),
+    air_touch_cfg = AirTouchConfig(
+        calibration_hold_ms=int(at_raw.get("calibration_hold_ms", 1500)),
+        drift_alpha=float(at_raw.get("drift_alpha", 0.03)),
+        strike_vel_threshold=float(at_raw.get("strike_vel_threshold", 0.35)),
+        flexion_delta_deg=float(at_raw.get("flexion_delta_deg", 12.0)),
+        refractory_ms=int(at_raw.get("refractory_ms", 180)),
+        auto_calibrate=bool(at_raw.get("auto_calibrate", True)),
+        idle_stability_threshold=float(at_raw.get("idle_stability_threshold", 0.02)),
+        thumb_space_vel_threshold=float(at_raw.get("thumb_space_vel_threshold", 0.30)),
+        commit_on_space=bool(at_raw.get("commit_on_space", True)),
     )
     decoder_cfg = DecoderConfig(
         backend=str(d_raw.get("backend", "auto")),
@@ -126,6 +133,18 @@ def load_config(config_path: str | Path | None = None) -> AppConfig:
         beam_width=int(d_raw.get("beam_width", 32)),
         top_k=int(d_raw.get("top_k", 3)),
         include_raw_fallback=bool(d_raw.get("include_raw_fallback", True)),
+    )
+    typing_cfg = TypingConfig(
+        mode=TypingModeName(str(ty_raw.get("mode", TypingModeName.AR_OVERLAY.value)).lower()),
+        trigger=TriggerMode(str(ty_raw.get("trigger", TriggerMode.PINCH.value)).lower()),
+        mirror_hud=mirror_hud,
+        pinch_press_ratio=float(ty_raw.get("pinch_press_ratio", 0.28)),
+        pinch_release_ratio=float(ty_raw.get("pinch_release_ratio", 0.38)),
+        pinch_debounce_frames=int(ty_raw.get("pinch_debounce_frames", 2)),
+        key_cooldown_ms=int(ty_raw.get("key_cooldown_ms", 220)),
+        dwell_ms=int(ty_raw.get("dwell_ms", 550)),
+        air_touch=air_touch_cfg,
+        decoder=decoder_cfg,
     )
     output_cfg = OutputConfig(
         mode=str(o_raw.get("mode", OutputMode.PREVIEW.value)),

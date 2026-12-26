@@ -1,6 +1,7 @@
 """Public API surface for the typing_engine domain."""
 
 from virtual_keyboard.typing_engine.api.contracts import (
+    AirTouchConfig,
     FingerCursorState,
     KeyEvent,
     KeyEventAction,
@@ -19,6 +20,7 @@ from virtual_keyboard.typing_engine.api.factory import (
 )
 
 __all__ = [
+    "AirTouchConfig",
     "FingerCursorState",
     "KeyEvent",
     "KeyEventAction",

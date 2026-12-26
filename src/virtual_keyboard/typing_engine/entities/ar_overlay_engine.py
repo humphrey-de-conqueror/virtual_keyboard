@@ -211,6 +211,11 @@ class AROverlayEngine:
     def trigger_calibration(self) -> None:
         """AR overlay uses fixed HUD projection and requires no calibration."""
 
+    def select_candidate(self, index: int, timestamp_ms: int = 0) -> KeyEvent | None:
+        """AR overlay does not emit word-decoder candidate suggestions."""
+        del index, timestamp_ms
+        return None
+
     def _compute_pinch_ratio(self, hand: HandObservation) -> float | None:
         palm = hand.palm_scale()
         if palm < self._config.min_palm_scale:

@@ -19,7 +19,7 @@ Domains are created incrementally per `BACKLOG.md` (no empty scaffold directorie
 | `hand_tracking` | `HandTracker` protocol, `OneEuroFilter`, `HandSmoother`, `MediaPipeHandTracker` (Tasks API) | `sensing` | Milestone 2 (DONE) |
 | `keyboard_layout` | Normalized QWERTY geometry, hit-testing with hysteresis, finger-to-key map, nearest-key queries | *(none)* | Milestone 3 (DONE) |
 | `word_decoding` | 2D spatial Gaussian emission, finger-column prior, `wordfreq` beam-search decoder + fallback lexicon | `keyboard_layout` | Milestone 7 (DONE) |
-| `typing_engine` | Phase 1 `AROverlayEngine` (pinch/dwell) & Phase 2 `AirTouchEngine` (home-row anchor + 10-finger strikes) | `hand_tracking`, `keyboard_layout` (+ `word_decoding` in M8) | Milestone 4 (DONE), Milestone 8 |
+| `typing_engine` | Phase 1 `AROverlayEngine` (pinch/dwell) & Phase 2 `AirTouchEngine` (home-row anchor + 10-finger strikes) | `hand_tracking`, `keyboard_layout`, `word_decoding` | Milestone 4 & 8 (DONE) |
 | `key_output` | `TextBuffer`, `PreviewOnlyAdapter` (default), opt-in `PynputOSAdapter` | `typing_engine` | Milestone 5 (DONE) |
 
 ```text
@@ -35,6 +35,7 @@ keyboard_layout ────────────┤         ▲
 - `src/virtual_keyboard/<domain>/` — Canonical domain packages (`api/`, `metadata.json`, co-located `tests/`, optional `entities/`, `repositories/`, `infrastructure/` only when needed, no `app/` wrapper).
 - `clients/hud/` — *(Milestone 6, DONE)* Unconstrained OpenCV HUD UI consumer (with pure-NumPy + stdlib PNG fallback for headless environments). Calls domain `api/` only; domains never import `clients/`.
 - `src/virtual_keyboard/cli.py`, `app.py`, `config.py` — *(Milestone 6, DONE)* Single CLI entrypoint (`run`, `demo-render`, `doctor`, `domains` with `--json`), runtime loop, and TOML seed loader.
+- `docs/ir_and_depth_sensors.md` — Extension guide for RealSense, grayscale/stereo IR cameras, and native 3D hand trackers (Ultraleap).
 - `scripts/` — CLI/ops tools only (currently `validate_architecture.py`). Never mix UI code into `scripts/`.
 - `config.example.toml` — Seed configuration (§19) with sane defaults so fresh checkouts boot without manual editing.
 - `BACKLOG.md` — Single source of truth for goals, passing criteria, and Milestone 0–8 queue.

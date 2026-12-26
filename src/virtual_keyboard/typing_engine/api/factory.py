@@ -11,7 +11,8 @@ from virtual_keyboard.typing_engine.api.contracts import (
     TypingMode,
     TypingModeName,
 )
-from virtual_keyboard.typing_engine.entities import AROverlayEngine
+from virtual_keyboard.typing_engine.entities import AirTouchEngine, AROverlayEngine
+from virtual_keyboard.word_decoding.api import WordDecoder
 
 
 class TypingModeFactory(Protocol):
@@ -24,6 +25,7 @@ class TypingModeFactory(Protocol):
 
 
 _MODE_REGISTRY: dict[str, TypingModeFactory] = {
+    TypingModeName.AIR_TOUCH.value: AirTouchEngine,
     TypingModeName.AR_OVERLAY.value: AROverlayEngine,
 }
 
@@ -39,7 +41,7 @@ def register_typing_mode(
     *,
     overwrite: bool = False,
 ) -> None:
-    """Register a custom or future typing engine mode (e.g. Phase 2 ``air_touch``)."""
+    """Register a custom typing engine mode."""
     key = name.strip().lower()
     if not key:
         raise ValueError("Typing mode name must be a non-empty string")
@@ -54,6 +56,7 @@ def create_typing_engine(
     config: TypingConfig | None = None,
     *,
     layout: KeyboardLayout | None = None,
+    decoder: WordDecoder | None = None,
 ) -> TypingMode:
     """Instantiate a typing engine matching ``config.mode``."""
     cfg = config or TypingConfig()
@@ -65,4 +68,6 @@ def create_typing_engine(
         raise TypingEngineError(
             f"Unknown or unavailable typing mode '{mode_value}'. Available modes: {available}"
         )
+    if decoder is not None and factory is AirTouchEngine:
+        return AirTouchEngine(cfg, layout=layout, decoder=decoder)
     return factory(cfg, layout=layout)
