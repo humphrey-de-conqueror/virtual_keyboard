@@ -1,0 +1,60 @@
+{
+  "name": "typing_engine",
+  "version": "0.2.0",
+  "framework": "python",
+  "deployment": {
+    "mode": "embedded"
+  },
+  "exports": {
+    "commands": [
+      "create_typing_engine",
+      "register_typing_mode"
+    ],
+    "queries": [
+      "list_typing_modes"
+    ],
+    "events": [
+      "KeyEvent"
+    ]
+  },
+  "dependencies": {
+    "hand_tracking": [
+      "FINGER_JOINT_INDICES",
+      "FINGERTIP_INDICES",
+      "Finger",
+      "HandObservation",
+      "Handedness",
+      "INDEX_MCP",
+      "MIDDLE_MCP",
+      "PINKY_MCP",
+      "Point3D",
+      "RING_MCP",
+      "WRIST"
+    ],
+    "keyboard_layout": [
+      "ExpectedFinger",
+      "ExpectedHand",
+      "KeyAction",
+      "KeyboardLayout",
+      "KeySpec",
+      "Rect",
+      "get_qwerty_layout",
+      "hit_test",
+      "nearest_keys",
+      "project_to_frame",
+      "project_to_keyboard"
+    ],
+    "word_decoding": [
+      "DecoderConfig",
+      "TapObservation",
+      "WordDecoder",
+      "create_word_decoder"
+    ]
+  },
+  "constraints": [
+    "Mirror normalized X (x_hud = 1.0 - x_raw) inside AR overlay and air-touch projection when mirror_hud is True, because HandObservation arrives in unflipped image coordinates.",
+    "Measure pinch ratio as distance_2d(thumb_tip, index_tip) / palm_scale so triggering is invariant to hand distance from the camera.",
+    "Enforce press < release hysteresis, debounce frame count, and per-key cooldown to prevent accidental double-triggers.",
+    "Phase 2 air-touch isolates intentional strikes via palm velocity subtraction, PIP flexion delta impulse, and per-finger refractory windows, integrating strictly through word_decoding.api."
+  ]
+}

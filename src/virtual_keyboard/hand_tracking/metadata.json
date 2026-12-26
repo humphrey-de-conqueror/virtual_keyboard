@@ -1,0 +1,31 @@
+{
+  "name": "hand_tracking",
+  "version": "0.1.0",
+  "framework": "python",
+  "deployment": {
+    "mode": "local"
+  },
+  "exports": {
+    "commands": [
+      "create_hand_tracker",
+      "create_hand_smoother",
+      "register_hand_tracker",
+      "ensure_hand_landmarker_model"
+    ],
+    "queries": [
+      "list_hand_trackers"
+    ],
+    "events": []
+  },
+  "dependencies": {
+    "sensing": [
+      "SensorFrame"
+    ]
+  },
+  "constraints": [
+    "Use modern MediaPipe Tasks API (HandLandmarker, RunningMode.VIDEO) with strictly monotonic integer timestamp_ms; never use removed mp.solutions.hands.",
+    "Run inference on unflipped RGB SensorFrame arrays so anatomical Left/Right handedness stays accurate; mirror X only in HUD/typing projection.",
+    "Keep mediapipe imports isolated inside infrastructure/ with GPU->CPU delegate fallback; never leak MediaPipe objects into api/ or entities/.",
+    "Auto-cache hand_landmarker.task under ~/.cache/virtual_keyboard/ instead of committing model binaries to Git."
+  ]
+}

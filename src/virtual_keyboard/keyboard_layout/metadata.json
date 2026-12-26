@@ -1,0 +1,25 @@
+{
+  "name": "keyboard_layout",
+  "version": "0.1.0",
+  "framework": "python",
+  "deployment": {
+    "mode": "embedded"
+  },
+  "exports": {
+    "commands": [],
+    "queries": [
+      "get_qwerty_layout",
+      "hit_test",
+      "nearest_keys",
+      "project_to_keyboard",
+      "project_to_frame"
+    ],
+    "events": []
+  },
+  "dependencies": [],
+  "constraints": [
+    "All key rectangles lie strictly within normalized keyboard-local [0.0, 1.0] x [0.0, 1.0] with zero pairwise overlap.",
+    "Hit-testing supports sticky hover hysteresis margin so fingertips hovering near key edges do not flicker between adjacent keys.",
+    "Keep keyboard_layout a pure dependency-free leaf domain (no UI/OpenCV or hand_tracking imports)."
+  ]
+}
