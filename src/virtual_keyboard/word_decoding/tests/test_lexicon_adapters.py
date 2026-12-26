@@ -86,7 +86,7 @@ def test_wordfreq_adapter_raises_unavailable_when_missing(monkeypatch: pytest.Mo
 
     monkeypatch.setattr(builtins, "__import__", _blocked_import)
     provider = WordfreqLexiconProvider()
-    with pytest.raises(LexiconBackendUnavailableError, match=r"\.\[decoding\]"):
+    with pytest.raises(LexiconBackendUnavailableError, match=r"uv sync --extra decoding"):
         provider.load_words(language="en", max_words=10)
 
 

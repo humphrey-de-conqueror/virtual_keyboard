@@ -175,7 +175,7 @@ def test_webcam_sensor_open_failure_and_missing_cv2(monkeypatch: pytest.MonkeyPa
 
     monkeypatch.setattr(builtins, "__import__", _block_cv2)
     missing_cv2_sensor = WebcamSensor(SensorConfig())
-    with pytest.raises(SensorBackendUnavailableError, match=r"\.\[vision\]"):
+    with pytest.raises(SensorBackendUnavailableError, match=r"uv sync --extra vision"):
         missing_cv2_sensor.open()
 
 

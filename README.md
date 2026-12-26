@@ -14,50 +14,52 @@ A modular Python virtual air keyboard that starts with a standard RGB webcam and
 
 A seed `config.example.toml` is provided with sane, safe defaults (including `output.mode = "preview"` so OS keystrokes are never injected unless you opt in). The app boots as-is; copy it to `config.local.toml` (gitignored) or pass `--config <path>` once you want custom tuning.
 
-## Installation
+## Installation (`uv`)
 
-Requires Python `>=3.10`. Heavy backends are exposed as optional extras so CI and lightweight consumers only install what they need:
+Requires Python `>=3.10` and [`uv`](https://docs.astral.sh/uv/) (Python `3.12` is pinned in `.python-version` and locked in `uv.lock`). Heavy backends are exposed as optional extras so CI and lightweight consumers only install what they need (`dev` tools live in PEP 735 `[dependency-groups]` and install by default with `uv sync`):
 
 ```bash
-# Development & architecture checks only
-pip install -e ".[dev]"
+# Development & architecture checks only (includes pytest and ruff)
+uv sync
 
 # Full desktop runtime (webcam + HUD + word decoder + OS input)
-pip install -e ".[all]"
+uv sync --extra all
 
 # Headless CI / server runtime
-pip install -e ".[dev,vision-headless,decoding]"
+uv sync --extra vision-headless --extra decoding
 ```
+
+> **Note:** After syncing extras, pass `--no-sync` (or repeat `--extra ...`) with `uv run` so `uv` keeps your selected extras installed.
 
 ## Fast Local Verification
 
 ```bash
-python scripts/validate_architecture.py --self-test
-python scripts/validate_architecture.py
-ruff check .
-pytest -v
+uv run --no-sync python scripts/validate_architecture.py --self-test
+uv run --no-sync python scripts/validate_architecture.py
+uv run --no-sync ruff check .
+uv run --no-sync pytest -v
 ```
 
 ## Usage & Hotkeys
 
 ```bash
 # Inspect environment, optional deps, model cache, and registered backends
-virtual-keyboard doctor
+uv run --no-sync virtual-keyboard doctor
 
 # List discovered domain packages and metadata exports
-virtual-keyboard domains --json
+uv run --no-sync virtual-keyboard domains --json
 
 # Render a synthetic HUD preview PNG without a physical webcam
-virtual-keyboard demo-render demo_hud.png
+uv run --no-sync virtual-keyboard demo-render demo_hud.png
 
 # Launch Phase 1 AR overlay mode in safe Preview-Only output (default)
-virtual-keyboard run
+uv run --extra all virtual-keyboard run
 
 # Launch Phase 2 10-finger air-touch mode with probabilistic word decoding
-virtual-keyboard run --mode air_touch
+uv run --extra all virtual-keyboard run --mode air_touch
 
 # Opt into live OS keystroke injection (shows red LIVE OS INPUT badge)
-virtual-keyboard run --inject
+uv run --extra all virtual-keyboard run --inject
 ```
 
 | Hotkey | Action |
