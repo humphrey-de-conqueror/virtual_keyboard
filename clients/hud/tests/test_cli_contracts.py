@@ -1,0 +1,113 @@
+"""Contract tests for seed config loader, CLI subcommands, and VirtualKeyboardApp hotkeys."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from clients.hud import is_valid_png
+from virtual_keyboard import cli
+from virtual_keyboard.app import VirtualKeyboardApp
+from virtual_keyboard.config import AppConfig, load_config
+from virtual_keyboard.key_output.api import OSInputUnavailableError, OutputConfig, OutputMode
+from virtual_keyboard.typing_engine.api import TriggerMode
+
+
+def test_load_seed_config_defaults_safe() -> None:
+    cfg = load_config()
+    assert cfg.sensor.backend == "webcam"
+    assert cfg.typing.trigger == TriggerMode.PINCH
+    assert cfg.output.mode == OutputMode.PREVIEW
+    assert "config.example.toml" in cfg.config_source
+
+    with pytest.raises(FileNotFoundError):
+        load_config("/tmp/definitely_missing_vk_config.toml")
+
+
+def test_cli_domains_and_doctor_json(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["domains", "--json"]) == 0
+    domains_payload = json.loads(capsys.readouterr().out)
+    names = [d["name"] for d in domains_payload["domains"]]
+    assert names == [
+        "hand_tracking",
+        "key_output",
+        "keyboard_layout",
+        "sensing",
+        "typing_engine",
+    ]
+
+    assert cli.main(["doctor", "--json"]) == 0
+    doctor_payload = json.loads(capsys.readouterr().out)
+    assert doctor_payload["default_output_mode"] == "preview"
+    assert doctor_payload["dependencies"]["numpy"] is True
+    assert "synthetic" in doctor_payload["backends"]["sensors"]
+    assert "replay" in doctor_payload["backends"]["trackers"]
+    assert "ar_overlay" in doctor_payload["backends"]["typing_modes"]
+    assert "preview" in doctor_payload["backends"]["outputs"]
+
+
+def test_cli_demo_render_writes_valid_png(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out_png = tmp_path / "demo_preview.png"
+    assert cli.main(["demo-render", str(out_png), "--json"]) == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["typed_text"] == "Hi"
+    assert summary["width"] == 1280
+    assert summary["height"] == 720
+    assert summary["bytes_written"] > 1000
+    assert is_valid_png(out_png) == (True, 1280, 720)
+
+
+def test_cli_run_headless_synthetic_and_replay(capsys: pytest.CaptureFixture[str]) -> None:
+    rc = cli.main(
+        [
+            "run",
+            "--backend",
+            "synthetic",
+            "--tracker",
+            "replay",
+            "--headless",
+            "--max-frames",
+            "3",
+            "--json",
+        ]
+    )
+    assert rc == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["mode"] == "preview"
+    assert payload["is_live_os_input"] is False
+
+
+def test_app_hotkeys_preserve_buffer_and_safe_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    cfg = AppConfig(output=OutputConfig(mode=OutputMode.PREVIEW))
+    app = VirtualKeyboardApp(cfg)
+
+    assert app.handle_hotkey(ord("t")) is True
+    assert app.typing_engine.get_visual_state().trigger == TriggerMode.DWELL
+    assert app.handle_hotkey(ord("T")) is True
+    assert app.typing_engine.get_visual_state().trigger == TriggerMode.PINCH
+
+    assert app.handle_hotkey(ord("p")) is True
+    assert app.output_backend.paused is True
+    assert app.handle_hotkey(ord("P")) is True
+    assert app.output_backend.paused is False
+
+    # AIR_TOUCH is not registered yet (Milestone 8) -> stays in ar_overlay safely.
+    assert app.handle_hotkey(ord("m")) is True
+    assert "not available" in app.notice
+
+    # Simulate OS backend unavailable when pressing 'I' -> stays safely in preview.
+    def _fail_os_backend(*args: Any, **kwargs: Any) -> Any:
+        raise OSInputUnavailableError("no X11 display")
+
+    monkeypatch.setattr("virtual_keyboard.app.create_output_backend", _fail_os_backend)
+    assert app.handle_hotkey(ord("i")) is True
+    assert app.output_backend.mode == OutputMode.PREVIEW
+    assert "OS input unavailable" in app.notice
+
+    assert app.handle_hotkey(ord("q")) is False
+    assert app.handle_hotkey(27) is False

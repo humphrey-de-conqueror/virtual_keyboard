@@ -33,8 +33,8 @@ keyboard_layout ────────────┤         ▲
 ## Where Things Live
 
 - `src/virtual_keyboard/<domain>/` — Canonical domain packages (`api/`, `metadata.json`, co-located `tests/`, optional `entities/`, `repositories/`, `infrastructure/` only when needed, no `app/` wrapper).
-- `clients/hud/` — *(Milestone 6)* Unconstrained OpenCV HUD UI consumer. Calls domain `api/` only; domains never import `clients/`.
-- `src/virtual_keyboard/cli.py` — *(Milestone 6)* Single CLI entrypoint (`run`, `demo-render`, `doctor`, `domains`).
+- `clients/hud/` — *(Milestone 6, DONE)* Unconstrained OpenCV HUD UI consumer (with pure-NumPy + stdlib PNG fallback for headless environments). Calls domain `api/` only; domains never import `clients/`.
+- `src/virtual_keyboard/cli.py`, `app.py`, `config.py` — *(Milestone 6, DONE)* Single CLI entrypoint (`run`, `demo-render`, `doctor`, `domains` with `--json`), runtime loop, and TOML seed loader.
 - `scripts/` — CLI/ops tools only (currently `validate_architecture.py`). Never mix UI code into `scripts/`.
 - `config.example.toml` — Seed configuration (§19) with sane defaults so fresh checkouts boot without manual editing.
 - `BACKLOG.md` — Single source of truth for goals, passing criteria, and Milestone 0–8 queue.
@@ -50,6 +50,7 @@ Run locally for the domain(s) you change (full suite runs in CI):
 .venv/bin/python scripts/validate_architecture.py
 .venv/bin/ruff check .
 .venv/bin/pytest src/virtual_keyboard/<domain>/tests -v
+.venv/bin/virtual-keyboard demo-render /tmp/demo_hud.png --json
 ```
 
 Validator self-test:

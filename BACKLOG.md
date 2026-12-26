@@ -61,10 +61,10 @@
 - **Deliverables:** `api/` (`OutputMode`, `OutputConfig`, `BufferSnapshot`, `OutputBackend` protocol, `KeyOutputError`, `OSInputUnavailableError`, `create_output_backend`, `register_output_backend`, `list_output_backends`), `entities/` (`TextBuffer` handling chars, space, backspace, enter, clear, `REPLACE_WORD`, `current_word`, `max_chars` cap), `infrastructure/` (`PreviewOnlyAdapter` default, opt-in `PynputOSAdapter` with lazy `pynput` import, safe local-only `CLEAR`, pause control, and per-OS permission hints), `metadata.json`, co-located `tests/`.
 - **Passing criteria:** Validator `5 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`; `ruff check .` clean; `pytest src/virtual_keyboard/key_output/tests -v` 8 passed with zero host OS side effects.
 
-### [TODO] Milestone 6 — Playable Phase 1 MVP (`clients/hud` + `cli.py`)
-- **Owner:** `clients/hud/` + `src/virtual_keyboard/cli.py`
-- **Deliverables:** Translucent OpenCV `HudRenderer` (rounded keys, hover/press highlights, pinch/dwell indicator, 21-point hand skeleton, text bar, FPS, `PREVIEW` / `LIVE OS INPUT` badge), `app.py` / `cli.py` single entrypoint (`run`, `demo-render`, `doctor`, `domains` with `--json`), hotkeys (`Q`/`ESC`, `T`, `I`, `P`), CLI contract tests, and headless `demo-render` PNG smoke test.
-- **Passing criteria:** `virtual-keyboard demo-render` writes a valid PNG frame without a webcam; `domains --json` reports all built domains; validator confirms `clients/hud` and `cli.py` import only domain `api/`.
+### [DONE] Milestone 6 — Playable Phase 1 MVP (`clients/hud` + `cli.py`)
+- **Owner:** `clients/hud/` + `src/virtual_keyboard/cli.py` + `app.py` + `config.py`
+- **Deliverables:** Translucent `HudRenderer` (`clients/hud/renderer.py`, OpenCV rounded-rect/label path + pure-NumPy fallback + pure-stdlib `png_io.py`), `config.py` seed TOML loader, `app.py` orchestration loop & hotkey controller (`Q`/`ESC`, `T`, `I`, `P`, `C`, `M`) + `render_demo_frame`, `cli.py` single entrypoint (`run`, `demo-render`, `doctor`, `domains` with `--json`), `__main__.py`, expanded validator `ADAPTER_FILES`, and `clients/hud/tests/`.
+- **Passing criteria:** Validator `5 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)` (checking `clients`, `cli.py`, `app.py`, `config.py`); `ruff check .` clean; `pytest clients/hud/tests -v` `7 passed, 1 skipped`; `virtual-keyboard demo-render` writes valid 1280×720 PNG (`typed_text="Hi"`, `hovered=["F", "J"]`, `pressed=["SHIFT", "H", "I"]`); `domains --json` reports all 5 built domains.
 
 ### [TODO] Milestone 7 — `word_decoding` Domain
 - **Owner:** `src/virtual_keyboard/word_decoding/`

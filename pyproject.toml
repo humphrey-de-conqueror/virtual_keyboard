@@ -51,6 +51,7 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["src", "clients"]
 python_files = ["test_*.py"]
+pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100

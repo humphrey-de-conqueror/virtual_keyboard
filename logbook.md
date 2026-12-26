@@ -82,3 +82,16 @@
 - Implemented `TextBuffer` (`CHAR`, `SPACE`, `BACKSPACE`, `ENTER`, `CLEAR`, `REPLACE_WORD`, `current_word`, `max_chars` suffix cap), `PreviewOnlyAdapter`, and opt-in `PynputOSAdapter` (lazy `pynput` import, safe local-only `CLEAR`, pause control, and tailored per-OS hints for macOS Accessibility, Linux Wayland, headless X11, and Windows elevated windows).
 - Added co-located contract, `TextBuffer`, and mocked adapter unit tests in `src/virtual_keyboard/key_output/tests/` (`8 passed in 0.21s`, zero host OS input calls).
 - Verification: `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`5 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`), `ruff check .` PASS, `pytest src/virtual_keyboard/key_output/tests -v` PASS (`8 passed`).
+
+## Session 7 — Milestone 6 (Playable Phase 1 MVP: `clients/hud` + `cli.py`) (2026-12-26)
+
+### CI Confirmation
+- Milestone 5 GitHub Actions CI runs (`51840606003`, `51840601499`) both **succeeded** on Python 3.11 and 3.12.
+
+### Delivered
+- Created unconstrained UI consumer `clients/hud/` (`png_io.py` pure-stdlib RGB PNG writer/validator, `renderer.py` translucent `HudRenderer` with OpenCV rounded-rect/label path + pure-NumPy fallback, `__init__.py`).
+- Created composition root modules `src/virtual_keyboard/config.py` (TOML seed loader using stdlib `tomllib`), `app.py` (`VirtualKeyboardApp`, hotkeys `Q`/`ESC`/`T`/`I`/`P`/`C`/`M`, fail-safe preview revert on `OSInputUnavailableError`, deterministic `render_demo_frame`), `cli.py` (`run`, `demo-render`, `doctor`, `domains` with `--json`), and `__main__.py`.
+- Added `pythonpath = ["."]` to `pyproject.toml` `[tool.pytest.ini_options]` and expanded `scripts/validate_architecture.py` `ADAPTER_FILES` to AST-check `cli.py`, `app.py`, and `config.py` alongside `clients/`.
+- Added co-located tests in `clients/hud/tests/` (`test_hud_renderer.py`, `test_cli_contracts.py`; `7 passed, 1 skipped` locally — real OpenCV HUD smoke test runs in CI).
+- Bug caught by end-to-end `demo-render` test: `_make_demo_hand` placed `MIDDLE_MCP` off-axis and `THUMB_TIP` with extra `dy=0.015`, inflating actual pinch ratio above `0.28`, and omitted a release frame between `H` and `I`; additionally `HandSmoother` lagged discrete 50 ms key jumps. Fixed geometry/release frame and disabled smoothing lag for the deterministic synthetic demo script — now types `"Hi"`, hovers `["F", "J"]`, and flashes `["SHIFT", "H", "I"]`.
+- Verification: `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`5 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`), `ruff check .` PASS, `pytest clients/hud/tests -v` PASS (`7 passed, 1 skipped`), `virtual-keyboard demo-render /tmp/vk_demo_preview.png --json` PASS (`1280x720`, valid PNG, `73693` bytes).

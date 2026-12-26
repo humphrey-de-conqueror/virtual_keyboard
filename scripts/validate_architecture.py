@@ -36,7 +36,11 @@ EXCLUDED_DIRS = frozenset(
 OPTIONAL_DIRS = ("entities", "repositories", "infrastructure")
 RECOMMENDED_DIRS = ("tests",)
 ADAPTER_DIR_NAMES = ("clients", "mcp", "mcp-server", "mcp_server")
-ADAPTER_FILES = ("src/virtual_keyboard/cli.py",)
+ADAPTER_FILES = (
+    "src/virtual_keyboard/cli.py",
+    "src/virtual_keyboard/app.py",
+    "src/virtual_keyboard/config.py",
+)
 WRAPPER_PREFIXES = frozenset({"services", "domains", "src", "lib"})
 
 

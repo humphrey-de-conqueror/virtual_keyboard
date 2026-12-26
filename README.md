@@ -38,6 +38,34 @@ ruff check .
 pytest src/virtual_keyboard/<domain>/tests -v
 ```
 
+## Usage & Hotkeys (Phase 1 MVP)
+
+```bash
+# Inspect environment, optional deps, model cache, and registered backends
+virtual-keyboard doctor
+
+# List discovered domain packages and metadata exports
+virtual-keyboard domains --json
+
+# Render a synthetic HUD preview PNG without a physical webcam
+virtual-keyboard demo-render demo_hud.png
+
+# Launch live webcam app in safe Preview-Only mode (default)
+virtual-keyboard run
+
+# Opt into live OS keystroke injection (shows red LIVE OS INPUT badge)
+virtual-keyboard run --inject
+```
+
+| Hotkey | Action |
+|---|---|
+| `Q` / `ESC` | Quit |
+| `T` | Toggle AR overlay trigger (`pinch` ↔ `dwell`) |
+| `I` | Toggle `PREVIEW` ↔ `LIVE OS INPUT` (preserves buffer) |
+| `P` | Pause / resume key output |
+| `C` | Request calibration (used by Phase 2 air-touch mode) |
+| `M` | Switch mode (`ar_overlay` ↔ `air_touch`, available in Milestone 8) |
+
 ## Domains
 
 All bounded contexts live under `src/virtual_keyboard/<domain>/` with `api/`, `metadata.json`, and co-located `tests/` (created incrementally per [`BACKLOG.md`](BACKLOG.md)):
