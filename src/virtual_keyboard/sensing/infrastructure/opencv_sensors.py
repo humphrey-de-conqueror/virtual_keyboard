@@ -28,8 +28,8 @@ def _load_cv2(cv2_module: Any | None) -> Any:
     except ImportError as exc:
         raise SensorBackendUnavailableError(
             "OpenCV (cv2) is required for webcam/video sensing. "
-            'Install it with: pip install -e ".[vision]" '
-            '(or ".[vision-headless]" for headless environments).'
+            'Install it with: uv sync --extra vision '
+            '(or --extra vision-headless for headless environments).'
         ) from exc
     return cv2
 

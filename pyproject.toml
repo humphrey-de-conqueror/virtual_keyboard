@@ -34,9 +34,23 @@ all = [
     "wordfreq>=3.0",
     "pynput>=1.7",
 ]
+
+[dependency-groups]
 dev = [
     "pytest>=8.0",
     "ruff>=0.6",
+]
+
+[tool.uv]
+conflicts = [
+    [
+        { extra = "vision" },
+        { extra = "vision-headless" },
+    ],
+    [
+        { extra = "all" },
+        { extra = "vision-headless" },
+    ],
 ]
 
 [project.scripts]

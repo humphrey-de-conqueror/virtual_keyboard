@@ -7,7 +7,7 @@
 
 - **Project:** `virtual_keyboard` — air virtual keyboard using a standard RGB webcam first, with pluggable sensor/tracker contracts for future IR and depth cameras.
 - **Form (§22):** **Tool** (local Python desktop app with a CLI entrypoint, optional OS keystroke injection, and an unconstrained OpenCV HUD consumer).
-- **Stack & Domains Root (§1):** Python `>=3.10`, PEP 517 `src`-layout ⇒ domains live under `src/virtual_keyboard/<domain>/`. Never create a repo-root `domains/` folder or a global `/tests/` folder.
+- **Stack & Domains Root (§1):** Python `>=3.10` managed with [`uv`](https://docs.astral.sh/uv/) (`.python-version`, `uv.lock`, PEP 735 `[dependency-groups]`), PEP 517 `src`-layout ⇒ domains live under `src/virtual_keyboard/<domain>/`. Never create a repo-root `domains/` folder or a global `/tests/` folder.
 
 ## Planned Domain Map & Dependency Graph
 
@@ -36,28 +36,30 @@ keyboard_layout ────────────┤         ▲
 - `clients/hud/` — *(Milestone 6, DONE)* Unconstrained OpenCV HUD UI consumer (with pure-NumPy + stdlib PNG fallback for headless environments). Calls domain `api/` only; domains never import `clients/`.
 - `src/virtual_keyboard/cli.py`, `app.py`, `config.py` — *(Milestone 6, DONE)* Single CLI entrypoint (`run`, `demo-render`, `doctor`, `domains` with `--json`), runtime loop, and TOML seed loader.
 - `docs/ir_and_depth_sensors.md` — Extension guide for RealSense, grayscale/stereo IR cameras, and native 3D hand trackers (Ultraleap).
+- `pyproject.toml`, `uv.lock`, `.python-version` — `uv`-managed project metadata, locked dependency graph, and default Python version (`3.12`).
 - `scripts/` — CLI/ops tools only (currently `validate_architecture.py`). Never mix UI code into `scripts/`.
 - `config.example.toml` — Seed configuration (§19) with sane defaults so fresh checkouts boot without manual editing.
 - `BACKLOG.md` — Single source of truth for goals, passing criteria, and Milestone 0–8 queue.
 - `logbook.md` — Architectural decisions, dead-ends, and lessons learned (§14.4).
 - `README.md` — Single human-facing front door (§20).
-- `.github/workflows/ci.yml` — CI gatekeeper (validator self-test, metadata/boundary check, Ruff, pytest).
+- `.github/workflows/ci.yml` — CI gatekeeper (`astral-sh/setup-uv`, `uv sync --frozen`, validator self-test, metadata/boundary check, Ruff, pytest).
 
 ## Fast Test Loop & CI
 
 Run locally for the domain(s) you change (full suite runs in CI):
 
 ```bash
-.venv/bin/python scripts/validate_architecture.py
-.venv/bin/ruff check .
-.venv/bin/pytest src/virtual_keyboard/<domain>/tests -v
-.venv/bin/virtual-keyboard demo-render /tmp/demo_hud.png --json
+uv sync --extra vision-headless --extra decoding
+uv run --no-sync python scripts/validate_architecture.py
+uv run --no-sync ruff check .
+uv run --no-sync pytest src/virtual_keyboard/<domain>/tests -v
+uv run --no-sync virtual-keyboard demo-render /tmp/demo_hud.png --json
 ```
 
 Validator self-test:
 
 ```bash
-.venv/bin/python scripts/validate_architecture.py --self-test
+uv run --no-sync python scripts/validate_architecture.py --self-test
 ```
 
 ## Locked Architectural & Runtime Invariants

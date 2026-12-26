@@ -130,4 +130,17 @@
 - Updated synthetic hover-approach geometry in `test_intentional_finger_strike_and_refractory_window` so the fingertip lands inside key `F` rather than pushing down into row `C`.
 - Full verification: `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`6 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`), `ruff check .` PASS, `pytest -v` PASS (`79 passed, 3 skipped` offline — real `mediapipe`, `cv2`, and `wordfreq` smoke tests run in GitHub Actions CI), `virtual-keyboard demo-render /tmp/vk_demo_final.png --json` PASS (`1280x720`, `73693` bytes).
 
+## Session 10 — Migrate Python Project Management to `uv` (2026-12-26)
+
+### Delivered
+- Added `.python-version` (`3.12`) and updated `pyproject.toml`: moved `dev` (`pytest`, `ruff`) to PEP 735 `[dependency-groups]` so `uv sync` installs dev tools by default, and declared `[tool.uv] conflicts` between `vision`/`all` (`opencv-python`) and `vision-headless` (`opencv-python-headless`).
+- Generated cross-platform `uv.lock` (`63` packages resolved) and synced `.venv` via `uv sync --frozen --extra vision-headless --extra decoding`.
+- Updated `.github/workflows/ci.yml` to use `astral-sh/setup-uv@v10.4.2` (`enable-cache: true`), `uv sync --frozen --extra vision-headless --extra decoding`, and `uv run --no-sync` across validator, Ruff, and pytest steps.
+- Updated missing-dependency error hints and test regexes across `sensing`, `hand_tracking`, `word_decoding`, and `key_output` from `pip install -e` to `uv sync --extra ...`.
+- Updated `README.md` and `AGENTS.md` to standardize on `uv sync` and `uv run --no-sync` / `uv run --extra all`.
+
+### Verification
+- `uv lock --check` PASS, `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`6 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`), `ruff check .` PASS, `uv run --no-sync pytest -v` PASS (**`82 passed in 10.47s`, 0 skipped** — including real MediaPipe `1.5.0`, OpenCV headless, and `wordfreq` `3.1.1` smoke tests), `doctor --json` (`cv2: true, mediapipe: true, wordfreq: true`), `demo-render /tmp/vk_demo_uv.png --json` (`renderer_backend: "opencv"`, `131553` bytes).
+
+
 
