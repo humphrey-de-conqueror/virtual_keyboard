@@ -29,7 +29,7 @@ class WordfreqLexiconProvider:
         except ImportError as exc:
             raise LexiconBackendUnavailableError(
                 "Optional dependency 'wordfreq' is not installed. "
-                'Install it with: pip install -e ".[decoding]"'
+                "Install it with: uv sync --extra decoding"
             ) from exc
         self._wf = wordfreq
         return self._wf

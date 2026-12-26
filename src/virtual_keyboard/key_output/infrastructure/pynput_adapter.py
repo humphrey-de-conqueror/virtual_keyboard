@@ -55,7 +55,7 @@ def _load_pynput_keyboard(module_override: Any | None) -> Any:
     except ImportError as exc:
         raise OSInputUnavailableError(
             "pynput is required for OS keystroke injection. "
-            'Install it with: pip install -e ".[os-input]" (or ".[all]").'
+            "Install it with: uv sync --extra os-input (or --extra all)."
         ) from exc
     return pynput_keyboard
 

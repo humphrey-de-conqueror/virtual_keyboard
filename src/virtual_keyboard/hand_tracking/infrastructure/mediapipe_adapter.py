@@ -31,8 +31,8 @@ def _load_mediapipe(mp_module: Any | None) -> Any:
     except ImportError as exc:
         raise HandTrackerUnavailableError(
             "MediaPipe (>=1.0) is required for MediaPipeHandTracker. "
-            'Install it with: pip install -e ".[vision]" '
-            '(or ".[vision-headless]" for headless environments).'
+            'Install it with: uv sync --extra vision '
+            '(or --extra vision-headless for headless environments).'
         ) from exc
     return mp
 

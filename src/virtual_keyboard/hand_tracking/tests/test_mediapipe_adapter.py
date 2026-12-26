@@ -221,7 +221,7 @@ def test_mediapipe_adapter_error_paths(monkeypatch: pytest.MonkeyPatch) -> None:
     rgb_frame = SensorFrame(
         timestamp_ms=0, width=4, height=4, rgb=np.zeros((4, 4, 3), dtype=np.uint8)
     )
-    with pytest.raises(HandTrackerUnavailableError, match=r"\.\[vision\]"):
+    with pytest.raises(HandTrackerUnavailableError, match=r"uv sync --extra vision"):
         MediaPipeHandTracker(TrackerConfig()).process(rgb_frame)
 
 

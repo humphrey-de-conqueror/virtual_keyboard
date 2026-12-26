@@ -17,9 +17,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - name: Set up uv and Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@v10.4.2
         with:
+          enable-cache: true
           python-version: ${{ matrix.python-version }}
 
       - name: Install MediaPipe Linux runtime libraries
@@ -27,19 +28,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libegl1 libgles2 libgl1 libglib2.0-0
 
-      - name: Install package, vision-headless, decoding, and dev tools
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev,vision-headless,decoding]"
+      - name: Sync locked environment with vision-headless, decoding, and dev group
+        run: uv sync --frozen --extra vision-headless --extra decoding
 
       - name: Self-test architecture validator
-        run: python scripts/validate_architecture.py --self-test
+        run: uv run --no-sync python scripts/validate_architecture.py --self-test
 
       - name: Validate domain metadata and import boundaries
-        run: python scripts/validate_architecture.py
+        run: uv run --no-sync python scripts/validate_architecture.py
 
       - name: Run Ruff linter
-        run: ruff check .
+        run: uv run --no-sync ruff check .
 
       - name: Run pytest suite
-        run: pytest -v --tb=short
+        run: uv run --no-sync pytest -v --tb=short

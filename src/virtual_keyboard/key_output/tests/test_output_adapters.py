@@ -121,7 +121,7 @@ def test_pynput_os_adapter_missing_dep_and_os_error_hints(
 
     monkeypatch.setattr(builtins, "__import__", _block_pynput)
     missing = PynputOSAdapter(OutputConfig(mode=OutputMode.OS))
-    with pytest.raises(OSInputUnavailableError, match=r"\.\[os-input\]"):
+    with pytest.raises(OSInputUnavailableError, match=r"uv sync --extra os-input"):
         missing.emit(_ev(KeyEventAction.CHAR, "a"))
 
     def _broken_controller() -> Any:
