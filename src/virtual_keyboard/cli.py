@@ -27,6 +27,7 @@ from virtual_keyboard.typing_engine.api import (
     TypingModeName,
     list_typing_modes,
 )
+from virtual_keyboard.word_decoding.api import list_lexicon_backends
 
 
 def _emit(payload: dict[str, Any], *, as_json: bool, text: str) -> None:
@@ -96,6 +97,7 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
             "sensors": list(list_sensor_backends()),
             "trackers": list(list_hand_trackers()),
             "typing_modes": list(list_typing_modes()),
+            "lexicons": list(list_lexicon_backends()),
             "outputs": list(list_output_backends()),
         },
         "default_output_mode": cfg.output.mode.value,
@@ -109,6 +111,7 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
         f"Sensors: {', '.join(payload['backends']['sensors'])}",
         f"Trackers: {', '.join(payload['backends']['trackers'])}",
         f"Typing modes: {', '.join(payload['backends']['typing_modes'])}",
+        f"Lexicons: {', '.join(payload['backends']['lexicons'])}",
         f"Outputs: {', '.join(payload['backends']['outputs'])}",
     ]
     _emit(payload, as_json=args.json, text="\n".join(lines))

@@ -1,0 +1,33 @@
+{
+  "name": "word_decoding",
+  "version": "0.1.0",
+  "framework": "python",
+  "deployment": {
+    "mode": "embedded"
+  },
+  "exports": {
+    "commands": [
+      "create_word_decoder",
+      "register_lexicon_backend"
+    ],
+    "queries": [
+      "decode_taps",
+      "list_lexicon_backends"
+    ],
+    "events": []
+  },
+  "dependencies": {
+    "keyboard_layout": [
+      "ExpectedFinger",
+      "ExpectedHand",
+      "KeyboardLayout",
+      "KeySpec",
+      "get_qwerty_layout"
+    ]
+  },
+  "constraints": [
+    "Depend strictly on keyboard_layout.api (never typing_engine or hand_tracking) so the dependency graph stays acyclic for Milestone 8 integration.",
+    "Keep wordfreq lazily imported inside infrastructure/wordfreq_adapter.py with a built-in fallback lexicon so core installs and offline tests run without external dependencies.",
+    "Use anisotropic 2D Gaussian emission variances (sigma_x, sigma_y) matching the normalized QWERTY keyboard aspect ratio where row height exceeds 2x key width."
+  ]
+}

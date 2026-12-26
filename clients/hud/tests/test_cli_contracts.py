@@ -20,6 +20,11 @@ def test_load_seed_config_defaults_safe() -> None:
     cfg = load_config()
     assert cfg.sensor.backend == "webcam"
     assert cfg.typing.trigger == TriggerMode.PINCH
+    assert cfg.decoder.lexicon_size == 30000
+    assert cfg.decoder.sigma_x == 0.055
+    assert cfg.decoder.sigma_y == 0.11
+    assert cfg.decoder.beam_width == 32
+    assert cfg.decoder.top_k == 3
     assert cfg.output.mode == OutputMode.PREVIEW
     assert "config.example.toml" in cfg.config_source
 
@@ -37,6 +42,7 @@ def test_cli_domains_and_doctor_json(capsys: pytest.CaptureFixture[str]) -> None
         "keyboard_layout",
         "sensing",
         "typing_engine",
+        "word_decoding",
     ]
 
     assert cli.main(["doctor", "--json"]) == 0
@@ -46,6 +52,8 @@ def test_cli_domains_and_doctor_json(capsys: pytest.CaptureFixture[str]) -> None
     assert "synthetic" in doctor_payload["backends"]["sensors"]
     assert "replay" in doctor_payload["backends"]["trackers"]
     assert "ar_overlay" in doctor_payload["backends"]["typing_modes"]
+    assert "fallback" in doctor_payload["backends"]["lexicons"]
+    assert "wordfreq" in doctor_payload["backends"]["lexicons"]
     assert "preview" in doctor_payload["backends"]["outputs"]
 
 

@@ -10,6 +10,7 @@ from virtual_keyboard.hand_tracking.api import FilterConfig, TrackerConfig
 from virtual_keyboard.key_output.api import OutputConfig, OutputMode
 from virtual_keyboard.sensing.api import SensorConfig
 from virtual_keyboard.typing_engine.api import TriggerMode, TypingConfig, TypingModeName
+from virtual_keyboard.word_decoding.api import DecoderConfig
 
 try:
     import tomllib  # Python 3.11+
@@ -25,6 +26,7 @@ class AppConfig:
     tracking: TrackerConfig = TrackerConfig()
     filter: FilterConfig = FilterConfig()
     typing: TypingConfig = TypingConfig()
+    decoder: DecoderConfig = DecoderConfig()
     output: OutputConfig = OutputConfig(mode=OutputMode.PREVIEW)
     config_source: str = "defaults"
 
@@ -73,6 +75,7 @@ def load_config(config_path: str | Path | None = None) -> AppConfig:
     t_raw = data.get("tracking", {})
     f_raw = data.get("filter", {})
     ty_raw = data.get("typing", {})
+    d_raw = data.get("decoder", {})
     o_raw = data.get("output", {})
 
     mirror_hud = bool(s_raw.get("mirror_hud", True))
@@ -111,6 +114,19 @@ def load_config(config_path: str | Path | None = None) -> AppConfig:
         key_cooldown_ms=int(ty_raw.get("key_cooldown_ms", 220)),
         dwell_ms=int(ty_raw.get("dwell_ms", 550)),
     )
+    decoder_cfg = DecoderConfig(
+        backend=str(d_raw.get("backend", "auto")),
+        language=str(d_raw.get("language", "en")),
+        lexicon_size=int(d_raw.get("lexicon_size", 30000)),
+        sigma_x=float(d_raw.get("sigma_x", 0.055)),
+        sigma_y=float(d_raw.get("sigma_y", 0.11)),
+        finger_bonus=float(d_raw.get("finger_bonus", 1.2)),
+        hand_mismatch_penalty=float(d_raw.get("hand_mismatch_penalty", 1.5)),
+        prior_weight=float(d_raw.get("prior_weight", 0.5)),
+        beam_width=int(d_raw.get("beam_width", 32)),
+        top_k=int(d_raw.get("top_k", 3)),
+        include_raw_fallback=bool(d_raw.get("include_raw_fallback", True)),
+    )
     output_cfg = OutputConfig(
         mode=str(o_raw.get("mode", OutputMode.PREVIEW.value)),
     )
@@ -119,6 +135,7 @@ def load_config(config_path: str | Path | None = None) -> AppConfig:
         tracking=tracking_cfg,
         filter=filter_cfg,
         typing=typing_cfg,
+        decoder=decoder_cfg,
         output=output_cfg,
         config_source=source,
     )

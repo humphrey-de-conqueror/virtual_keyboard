@@ -95,3 +95,21 @@
 - Added co-located tests in `clients/hud/tests/` (`test_hud_renderer.py`, `test_cli_contracts.py`; `7 passed, 1 skipped` locally — real OpenCV HUD smoke test runs in CI).
 - Bug caught by end-to-end `demo-render` test: `_make_demo_hand` placed `MIDDLE_MCP` off-axis and `THUMB_TIP` with extra `dy=0.015`, inflating actual pinch ratio above `0.28`, and omitted a release frame between `H` and `I`; additionally `HandSmoother` lagged discrete 50 ms key jumps. Fixed geometry/release frame and disabled smoothing lag for the deterministic synthetic demo script — now types `"Hi"`, hovers `["F", "J"]`, and flashes `["SHIFT", "H", "I"]`.
 - Verification: `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`5 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`), `ruff check .` PASS, `pytest clients/hud/tests -v` PASS (`7 passed, 1 skipped`), `virtual-keyboard demo-render /tmp/vk_demo_preview.png --json` PASS (`1280x720`, valid PNG, `73693` bytes).
+
+## Session 8 — Milestone 7 (`word_decoding` Domain) (2026-12-26)
+
+### CI Confirmation
+- Milestone 6 GitHub Actions CI runs (`51868334781`, `51868340042`) both **succeeded** on Python 3.11 and 3.12.
+
+### Delivered
+- Created `src/virtual_keyboard/word_decoding/` as an `embedded` domain (`metadata.json`, `api/`, `entities/`, `infrastructure/`, `tests/` — no `repositories/`, no empty dirs), depending strictly on `keyboard_layout.api` to keep the dependency graph acyclic for Milestone 8.
+- Implemented `api/contracts.py` (`WordDecodingError`, `LexiconBackendUnavailableError`, `LexiconEntry`, `TapObservation` with case-insensitive hand/finger coercion, `DecodedCandidate`, `DecoderConfig`, `LexiconProvider`, `WordDecoder`) and `api/factory.py` (`list_lexicon_backends`, `register_lexicon_backend`, cached `create_word_decoder` with `"auto"` fallback, `decode_taps`).
+- Implemented `SpatialBeamWordDecoder` in `entities/beam_decoder.py`: prefix Trie with integer length bitmasks, anisotropic 2D Gaussian emissions (`sigma_x = 0.055`, `sigma_y = 0.11`), finger bonus / hand mismatch penalty, Zipf prior weighting, partial prefix completion via bounded best-first heap traversal, softmax probability normalization, and OOV raw fallback.
+- Implemented `FallbackLexiconProvider` (zero-dep curated English lexicon) and lazy `WordfreqLexiconProvider` (injectable `wordfreq_module`, oversampling, ASCII lowercase alpha filter, Zipf sort before `[:max_words]` slice).
+- Wired `[decoder]` into `src/virtual_keyboard/config.py`, added `lexicons` to `virtual-keyboard doctor` in `src/virtual_keyboard/cli.py`, updated `clients/hud/tests/test_cli_contracts.py` for 6 domains, and updated `.github/workflows/ci.yml` to install `.[dev,vision-headless,decoding]`.
+
+### Calibration Notes & Fixes
+- Default `prior_weight` tuned from `0.65` to `0.5`: on the normalized QWERTY layout, adjacent keys `H`/`J` sit `dx = 0.09114` apart (`spatial_pen = -1.3731` at `sigma_x = 0.055`). At `0.65`, the `"hello"` vs `"jello"` Zipf gap (`2.20`) produced `+1.4300`, overpowering a dead-center `"jello"` tap. At `0.5`, `+1.1000 < 1.3731`, so exact `"jello"` wins while an `"h"`/`"j"` midpoint tie still resolves to `"hello"`.
+- Removed an early `len(dedup) >= max_words` break in `WordfreqLexiconProvider.load_words` so the oversampled list is sorted descending by `(zipf, word)` before slicing to `[:max_words]`.
+- Verification: `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`6 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`), `ruff check .` PASS, `pytest src/virtual_keyboard/word_decoding/tests clients/hud/tests -v` PASS (`20 passed, 2 skipped`), `virtual-keyboard domains --json` and `doctor --json` PASS.
+
