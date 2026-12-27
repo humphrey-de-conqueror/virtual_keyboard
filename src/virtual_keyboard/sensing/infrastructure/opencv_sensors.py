@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from virtual_keyboard.sensing.api.contracts import (
+    CameraDeviceInfo,
     SensorBackend,
     SensorBackendUnavailableError,
     SensorCapabilities,
@@ -18,6 +19,7 @@ from virtual_keyboard.sensing.api.contracts import (
     SensorFrame,
 )
 from virtual_keyboard.sensing.infrastructure._clock import MonotonicTimestampClock
+from virtual_keyboard.sensing.infrastructure.camera_discovery import discover_cameras
 
 
 def _load_cv2(cv2_module: Any | None) -> Any:
@@ -42,6 +44,44 @@ def _bgr_to_rgb(frame: np.ndarray, cv2_mod: Any) -> np.ndarray:
     return np.ascontiguousarray(rgb, dtype=np.uint8)
 
 
+def _format_camera_diagnostics(
+    requested_index: int,
+    discovered: Sequence[CameraDeviceInfo],
+) -> str:
+    parts = [f"Failed to open webcam at camera_index={requested_index}."]
+    if discovered:
+        summary_items: list[str] = []
+        for dev in discovered:
+            if dev.is_capture is True:
+                cap_str = "yes"
+            elif dev.is_capture is False:
+                cap_str = "no"
+            else:
+                cap_str = "?"
+            read_str = "yes" if dev.readable else "no"
+            label = f"{dev.device_path}"
+            if dev.name:
+                label += f" ({dev.name})"
+            label += f" [capture={cap_str}, readable={read_str}]"
+            summary_items.append(label)
+        parts.append("Detected video nodes: " + "; ".join(summary_items) + ".")
+        if any(not dev.readable for dev in discovered):
+            parts.append(
+                "Permission hint (Linux): add your user to the 'video' group with "
+                "'sudo usermod -aG video $USER && newgrp video'."
+            )
+    else:
+        parts.append(
+            "No /dev/video* capture devices detected (check webcam connection or VM USB "
+            "passthrough)."
+        )
+    parts.append(
+        "Try --camera <index>, replay a clip with --video <path>, or run "
+        "'virtual-keyboard demo-render'."
+    )
+    return " ".join(parts)
+
+
 class WebcamSensor:
     """Captures unflipped RGB frames from a local webcam via OpenCV."""
 
@@ -51,14 +91,17 @@ class WebcamSensor:
         *,
         cv2_module: Any | None = None,
         clock_ms: Callable[[], int] | None = None,
+        discover_cameras_fn: Callable[[], Sequence[CameraDeviceInfo]] | None = None,
     ) -> None:
         self._config = config or SensorConfig(backend="webcam")
         self._cv2_override = cv2_module
         self._cv2: Any | None = None
         self._cap: Any | None = None
         self._clock_ms = clock_ms or (lambda: time.monotonic_ns() // 1_000_000)
+        self._discover_cameras_fn = discover_cameras_fn or discover_cameras
         self._mono_clock = MonotonicTimestampClock()
         self._frame_index = 0
+        self._active_camera_index = self._config.camera_index
         self._capabilities = SensorCapabilities(
             has_rgb=True,
             has_ir=False,
@@ -80,11 +123,31 @@ class WebcamSensor:
             return
         cv2_mod = _load_cv2(self._cv2_override)
         cap = cv2_mod.VideoCapture(self._config.camera_index)
+        active_index = self._config.camera_index
         if not cap.isOpened():
             cap.release()
-            raise SensorBackendUnavailableError(
-                f"Failed to open webcam at camera_index={self._config.camera_index}"
-            )
+            discovered = tuple(self._discover_cameras_fn())
+            opened_cap: Any | None = None
+            if self._config.auto_fallback_camera:
+                for dev in discovered:
+                    if (
+                        dev.index == self._config.camera_index
+                        or not dev.readable
+                        or dev.is_capture is False
+                    ):
+                        continue
+                    candidate = cv2_mod.VideoCapture(dev.index)
+                    if candidate.isOpened():
+                        opened_cap = candidate
+                        active_index = dev.index
+                        break
+                    candidate.release()
+            if opened_cap is None:
+                raise SensorBackendUnavailableError(
+                    _format_camera_diagnostics(self._config.camera_index, discovered)
+                )
+            cap = opened_cap
+
         for prop_name, value in (
             ("CAP_PROP_FRAME_WIDTH", self._config.width),
             ("CAP_PROP_FRAME_HEIGHT", self._config.height),
@@ -96,6 +159,7 @@ class WebcamSensor:
 
         self._cv2 = cv2_mod
         self._cap = cap
+        self._active_camera_index = active_index
         self._frame_index = 0
         self._mono_clock.reset()
 
@@ -123,7 +187,7 @@ class WebcamSensor:
             frame_index=idx,
             metadata={
                 "source": "webcam",
-                "camera_index": self._config.camera_index,
+                "camera_index": self._active_camera_index,
                 "mirror_hud": self._config.mirror_hud,
             },
         )

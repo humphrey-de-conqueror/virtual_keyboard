@@ -1,6 +1,7 @@
 """Public API surface for the sensing domain."""
 
 from virtual_keyboard.sensing.api.contracts import (
+    CameraDeviceInfo,
     SensorBackend,
     SensorBackendUnavailableError,
     SensorCapabilities,
@@ -14,9 +15,11 @@ from virtual_keyboard.sensing.api.factory import (
     open_sensor,
     register_sensor_backend,
 )
+from virtual_keyboard.sensing.infrastructure.camera_discovery import discover_cameras
 from virtual_keyboard.sensing.infrastructure.ir_depth import IRDepthSensorBase
 
 __all__ = [
+    "CameraDeviceInfo",
     "IRDepthSensorBase",
     "SensorBackend",
     "SensorBackendUnavailableError",
@@ -25,6 +28,7 @@ __all__ = [
     "SensorError",
     "SensorFrame",
     "create_sensor",
+    "discover_cameras",
     "list_sensor_backends",
     "open_sensor",
     "register_sensor_backend",

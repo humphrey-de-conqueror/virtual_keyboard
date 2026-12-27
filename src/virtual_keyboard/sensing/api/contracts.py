@@ -29,6 +29,21 @@ class SensorCapabilities:
 
 
 @dataclass(frozen=True)
+class CameraDeviceInfo:
+    """Metadata describing a discovered OS camera device node (e.g., ``/dev/video0``)."""
+
+    index: int
+    device_path: str = ""
+    name: str = ""
+    readable: bool = True
+    is_capture: bool | None = None
+
+    def __post_init__(self) -> None:
+        if self.index < 0:
+            raise ValueError(f"CameraDeviceInfo.index must be >= 0, got {self.index}")
+
+
+@dataclass(frozen=True)
 class SensorConfig:
     """Typed configuration aligned with ``[sensor]`` in ``config.example.toml``."""
 
@@ -41,6 +56,7 @@ class SensorConfig:
     mirror_hud: bool = True
     max_frames: int | None = None
     loop_video: bool = False
+    auto_fallback_camera: bool = True
     extra: Mapping[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:

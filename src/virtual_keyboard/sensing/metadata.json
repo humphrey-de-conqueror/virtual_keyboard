@@ -1,6 +1,6 @@
 {
   "name": "sensing",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "framework": "python",
   "deployment": {
     "mode": "local"
@@ -12,7 +12,8 @@
       "register_sensor_backend"
     ],
     "queries": [
-      "list_sensor_backends"
+      "list_sensor_backends",
+      "discover_cameras"
     ],
     "events": []
   },

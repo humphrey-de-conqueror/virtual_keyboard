@@ -142,5 +142,22 @@
 ### Verification
 - `uv lock --check` PASS, `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`6 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`), `ruff check .` PASS, `uv run --no-sync pytest -v` PASS (**`82 passed in 10.47s`, 0 skipped** — including real MediaPipe `1.5.0`, OpenCV headless, and `wordfreq` `3.1.1` smoke tests), `doctor --json` (`cv2: true, mediapipe: true, wordfreq: true`), `demo-render /tmp/vk_demo_uv.png --json` (`renderer_backend: "opencv"`, `131553` bytes).
 
+## Session 11 — Linux V4L2 Camera Discovery, Auto-Fallback & CLI Fixes (2026-12-27)
+
+### Problem
+- First local Linux desktop test reported `ioctl(VIDIOC_G_INPUT): Inappropriate ioctl for device` / `Failed to open webcam at camera_index=0`. On Linux V4L2, `/dev/video0` is often a metadata, loopback, or codec node rather than the real capture stream (which frequently lives at `/dev/video1` or `/dev/video2`).
+
+### Delivered
+- Bumped `src/virtual_keyboard/sensing/metadata.json` to `0.2.0` and exported `discover_cameras` query.
+- Added `CameraDeviceInfo` DTO and append-only `SensorConfig.auto_fallback_camera: bool = True` in `sensing/api/contracts.py`.
+- Added pure-stdlib `sensing/infrastructure/camera_discovery.py` inspecting `/dev/video*`, `/sys/class/video4linux/videoN/name`, read/write permissions, and V4L2 `VIDIOC_QUERYCAP` capture flags (no OpenCV probing noise or LED wakeups; non-Linux safe).
+- Updated `WebcamSensor` to auto-fallback to the first readable capture node when default `camera_index` fails (respecting `auto_fallback_camera=False` when `--camera` is explicit), emit the active `camera_index` in `SensorFrame.metadata`, and format actionable error diagnostics (detected nodes, Linux `video` group permission hint, `--camera` / `--video` / `demo-render` guidance).
+- Updated `cli.py`: `doctor` reports `cameras` (text & JSON), `run --video <path>` auto-selects `backend="video"` when `--backend` is omitted, and `run --camera <idx>` disables auto-fallback so explicit selection stays strict.
+- Added unit and CLI contract tests in `test_sensing_adapters.py` and `test_cli_contracts.py`.
+
+### Verification
+- `uv lock --check` PASS, `validate_architecture.py --self-test` PASS, `validate_architecture.py` PASS (`6 domain(s), 0 error(s), 0 warning(s), 0 boundary violation(s)`), `ruff check .` PASS, `uv run --no-sync pytest -v` PASS (**`85 passed in 11.33s`, 0 skipped**), `virtual-keyboard doctor --json` PASS (`"cameras": []` cleanly in headless VM).
+
+
 
 
