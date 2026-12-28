@@ -61,6 +61,7 @@ def test_cli_domains_and_doctor_json(capsys: pytest.CaptureFixture[str]) -> None
     doctor_payload = json.loads(capsys.readouterr().out)
     assert doctor_payload["default_output_mode"] == "preview"
     assert doctor_payload["dependencies"]["numpy"] is True
+    assert isinstance(doctor_payload["cameras"], list)
     assert "synthetic" in doctor_payload["backends"]["sensors"]
     assert "replay" in doctor_payload["backends"]["trackers"]
     assert "ar_overlay" in doctor_payload["backends"]["typing_modes"]
@@ -160,3 +161,11 @@ def test_app_air_touch_candidate_hotkey_updates_text_buffer() -> None:
     assert app.handle_hotkey(ord("1")) is True
     assert app.output_backend.snapshot().text == "hello "
     assert "Candidate: hello" in app.notice
+
+
+def test_cli_run_video_auto_selects_video_backend(capsys: pytest.CaptureFixture[str]) -> None:
+    rc = cli.main(["run", "--video", "/tmp/nonexistent_vk_clip.mp4", "--headless"])
+    assert rc == 1
+    stderr = capsys.readouterr().err
+    assert "Video file not found" in stderr
+

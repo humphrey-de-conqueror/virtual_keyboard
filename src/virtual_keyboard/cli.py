@@ -21,7 +21,7 @@ from virtual_keyboard.hand_tracking.api import (
     list_hand_trackers,
 )
 from virtual_keyboard.key_output.api import OutputConfig, OutputMode, list_output_backends
-from virtual_keyboard.sensing.api import list_sensor_backends
+from virtual_keyboard.sensing.api import discover_cameras, list_sensor_backends
 from virtual_keyboard.typing_engine.api import (
     TriggerMode,
     TypingModeName,
@@ -86,6 +86,34 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
         model_cached = False
         model_location = str(Path.home() / ".cache" / "virtual_keyboard" / "hand_landmarker.task")
 
+    cameras = discover_cameras()
+    cameras_payload = [
+        {
+            "index": cam.index,
+            "device_path": cam.device_path,
+            "name": cam.name,
+            "readable": cam.readable,
+            "is_capture": cam.is_capture,
+        }
+        for cam in cameras
+    ]
+    if cameras:
+        cam_items = []
+        for cam in cameras:
+            cap_tag = (
+                "capture"
+                if cam.is_capture is True
+                else ("non-capture" if cam.is_capture is False else "unknown")
+            )
+            perm_tag = "ok" if cam.readable else "no-perm"
+            label = f"{cam.device_path}"
+            if cam.name:
+                label += f" ({cam.name})"
+            cam_items.append(f"{label} [{cap_tag}, {perm_tag}]")
+        cameras_text = "; ".join(cam_items)
+    else:
+        cameras_text = "none detected"
+
     payload = {
         "version": __version__,
         "python": platform.python_version(),
@@ -93,6 +121,7 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
         "config_source": cfg.config_source,
         "dependencies": deps,
         "model_cache": {"cached": model_cached, "path": model_location},
+        "cameras": cameras_payload,
         "backends": {
             "sensors": list(list_sensor_backends()),
             "trackers": list(list_hand_trackers()),
@@ -108,6 +137,7 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
         f"Default output mode: {cfg.output.mode.value} (safe preview default)",
         "Optional packages: " + ", ".join(f"{k}={'yes' if v else 'no'}" for k, v in deps.items()),
         f"Model cache: {'cached' if model_cached else 'missing'} ({model_location})",
+        f"Cameras: {cameras_text}",
         f"Sensors: {', '.join(payload['backends']['sensors'])}",
         f"Trackers: {', '.join(payload['backends']['trackers'])}",
         f"Typing modes: {', '.join(payload['backends']['typing_modes'])}",
@@ -141,9 +171,11 @@ def _cmd_run(args: argparse.Namespace) -> int:
     if args.backend is not None:
         sensor_cfg = replace(sensor_cfg, backend=args.backend)
     if args.camera is not None:
-        sensor_cfg = replace(sensor_cfg, camera_index=args.camera)
+        sensor_cfg = replace(sensor_cfg, camera_index=args.camera, auto_fallback_camera=False)
     if args.video is not None:
         sensor_cfg = replace(sensor_cfg, video_path=args.video)
+        if args.backend is None:
+            sensor_cfg = replace(sensor_cfg, backend="video")
 
     tracking_cfg = cfg.tracking
     if args.tracker is not None:

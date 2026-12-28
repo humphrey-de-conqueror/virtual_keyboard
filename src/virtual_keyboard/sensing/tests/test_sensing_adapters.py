@@ -10,12 +10,14 @@ import numpy as np
 import pytest
 
 from virtual_keyboard.sensing.api import (
+    CameraDeviceInfo,
     IRDepthSensorBase,
     SensorBackend,
     SensorBackendUnavailableError,
     SensorConfig,
     SensorError,
     create_sensor,
+    discover_cameras,
     open_sensor,
 )
 from virtual_keyboard.sensing.infrastructure import VideoFileSensor, WebcamSensor
@@ -284,3 +286,124 @@ def test_ir_depth_sensor_base_lifecycle_and_helpers() -> None:
     assert meters[0, 0] == pytest.approx(0.0)
     assert meters[0, 2] == pytest.approx(0.5)
     assert meters[1, 3] == pytest.approx(1.5)
+
+
+def test_discover_cameras_linux_sysfs_and_v4l2_caps(tmp_path: Path) -> None:
+    dev_dir = tmp_path / "dev"
+    sysfs_dir = tmp_path / "sysfs"
+    dev_dir.mkdir()
+    sysfs_dir.mkdir()
+
+    for name in ("video0", "video1", "video2", "video10", "null"):
+        (dev_dir / name).write_text("", encoding="utf-8")
+
+    (sysfs_dir / "video0").mkdir()
+    (sysfs_dir / "video0" / "name").write_text("Dummy Metadata\n", encoding="utf-8")
+    (sysfs_dir / "video2").mkdir()
+    (sysfs_dir / "video2" / "name").write_text("Integrated Webcam\n", encoding="utf-8")
+
+    caps_map = {
+        dev_dir / "video0": ("MetaCard", False),
+        dev_dir / "video2": ("WebcamCard", True),
+        dev_dir / "video10": ("USB Cam", True),
+    }
+
+    devices = discover_cameras(
+        dev_dir=dev_dir,
+        sysfs_dir=sysfs_dir,
+        query_caps_fn=lambda p: caps_map.get(p, (None, None)),
+        access_fn=lambda p: p.name != "video1",
+    )
+    assert [d.index for d in devices] == [0, 1, 2, 10]
+    assert devices[0] == CameraDeviceInfo(
+        index=0,
+        device_path=str(dev_dir / "video0"),
+        name="Dummy Metadata",
+        readable=True,
+        is_capture=False,
+    )
+    assert devices[1] == CameraDeviceInfo(
+        index=1,
+        device_path=str(dev_dir / "video1"),
+        name="",
+        readable=False,
+        is_capture=None,
+    )
+    assert devices[2].is_capture is True
+    assert devices[2].name == "Integrated Webcam"
+    assert devices[3].is_capture is True
+    assert devices[3].name == "USB Cam"
+
+
+def test_webcam_sensor_auto_fallback_and_actionable_diagnostics() -> None:
+    frame_bgr = np.zeros((4, 6, 3), dtype=np.uint8)
+
+    class _MultiIndexCV2:
+        CAP_PROP_FRAME_WIDTH = 3
+        CAP_PROP_FRAME_HEIGHT = 4
+        CAP_PROP_FPS = 5
+        COLOR_BGR2RGB = 4
+
+        def __init__(self, openable: set[int]) -> None:
+            self._openable = openable
+            self.attempted: list[int] = []
+            self.caps: list[_FakeCapture] = []
+
+        def VideoCapture(self, source: Any) -> _FakeCapture:
+            idx = int(source)
+            self.attempted.append(idx)
+            cap = _FakeCapture([frame_bgr], opened=(idx in self._openable))
+            self.caps.append(cap)
+            return cap
+
+        def cvtColor(self, frame: np.ndarray, code: int) -> np.ndarray:
+            del code
+            return np.ascontiguousarray(frame[:, :, ::-1])
+
+    discovered = (
+        CameraDeviceInfo(index=0, device_path="/dev/video0", name="Meta", is_capture=False),
+        CameraDeviceInfo(index=1, device_path="/dev/video1", name="Codec", is_capture=False),
+        CameraDeviceInfo(index=2, device_path="/dev/video2", name="USB Cam", is_capture=True),
+    )
+
+    # Case 1: index 0 fails, index 1 is non-capture (skipped), index 2 opens cleanly.
+    cv2_ok = _MultiIndexCV2({2})
+    sensor = WebcamSensor(
+        SensorConfig(camera_index=0, auto_fallback_camera=True),
+        cv2_module=cv2_ok,
+        clock_ms=lambda: 100,
+        discover_cameras_fn=lambda: discovered,
+    )
+    with sensor:
+        frame = sensor.read()
+    assert cv2_ok.attempted == [0, 2]
+    assert cv2_ok.caps[0].released is True
+    assert frame is not None and frame.metadata["camera_index"] == 2
+
+    # Case 2: auto_fallback_camera=False never probes index 2 and gives actionable error.
+    cv2_strict = _MultiIndexCV2({2})
+    strict_sensor = WebcamSensor(
+        SensorConfig(camera_index=0, auto_fallback_camera=False),
+        cv2_module=cv2_strict,
+        discover_cameras_fn=lambda: discovered,
+    )
+    with pytest.raises(SensorBackendUnavailableError) as exc_info:
+        strict_sensor.open()
+    assert cv2_strict.attempted == [0]
+    msg = str(exc_info.value)
+    assert msg.startswith("Failed to open webcam at camera_index=0.")
+    assert "/dev/video2" in msg
+    assert "--video" in msg
+
+    # Case 3: unreadable /dev/video0 surfaces Linux 'video' group permission hint.
+    cv2_perm = _MultiIndexCV2(set())
+    perm_sensor = WebcamSensor(
+        SensorConfig(camera_index=0),
+        cv2_module=cv2_perm,
+        discover_cameras_fn=lambda: (
+            CameraDeviceInfo(index=0, device_path="/dev/video0", readable=False),
+        ),
+    )
+    with pytest.raises(SensorBackendUnavailableError, match=r"usermod -aG video"):
+        perm_sensor.open()
+
